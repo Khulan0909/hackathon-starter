@@ -18,4 +18,4 @@ npm run dev                  # http://localhost:5173
 3. Environment Variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
 4. Deploy
 
-Цаашид `git push` хийх бүрт Vercel автоматаар дахин deploy хийнэ.
+Цаашид `git push` хийх бүрт Vercel автоматаар дахин deploy хийнэ..
