@@ -816,14 +816,16 @@ button.more-link:hover span { transform: translateX(4px); }
 .footer-links a:hover { background: none; color: var(--blue); }
 
 /* ===== Хуудас хоорондын зөөлөн шилжилт ===== */
-@keyframes pageIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-#root > main { animation: pageIn .45s var(--ease) both; }
+/* Зөвхөн бүдгэрэлт (opacity) — байрлал хөдлөхгүй тул layout чичрэхгүй */
+html { scrollbar-gutter: stable; }              /* scrollbar гарах/алга болоход өргөн өөрчлөгдөхгүй */
 .topbar { view-transition-name: topbar; }
-::view-transition-old(root) { animation: .22s ease both vtOut; }
-::view-transition-new(root) { animation: .38s var(--ease) both vtIn; }
-@keyframes vtOut { to { opacity: 0; transform: translateY(-6px); } }
-@keyframes vtIn { from { opacity: 0; transform: translateY(10px); } }
-@media (prefers-reduced-motion: reduce) { #root > main { animation: none; } }
+::view-transition-group(topbar),
+::view-transition-old(topbar),
+::view-transition-new(topbar) { animation: none; }
+::view-transition-old(root) { animation: .18s ease-out both vtOut; }
+::view-transition-new(root) { animation: .28s ease-in both vtIn; }
+@keyframes vtOut { to { opacity: 0; } }
+@keyframes vtIn { from { opacity: 0; } }
 
 @media (max-width: 720px) {
   .program-grid { grid-template-columns: 1fr; }
