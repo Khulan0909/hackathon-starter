@@ -176,7 +176,7 @@ function StudentView({ userId, kind }) {
       <p className="lead">{KINDS[kind].desc}</p>
       {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
       {app ? (
-        <Registered app={app} kind={kind} />
+        <Registered app={app} kind={kind} open={open} onChange={load} />
       ) : open === false ? (
         <p className="alert error">Бүртгэл одоогоор хаалттай байна. Тэнхим бүртгэл зарласны дараа бүртгүүлэх боломжтой.</p>
       ) : (
@@ -186,7 +186,7 @@ function StudentView({ userId, kind }) {
   )
 }
 
-function Registered({ app, kind }) {
+function Registered({ app, kind, open, onChange }) {
   return (
     <section className="card registered">
       <span className="tag green">Бүртгэгдсэн</span>
@@ -204,7 +204,41 @@ function Registered({ app, kind }) {
         {app.score != null ? <b>{app.score}</b> : <em>Багш дүн оруулаагүй байна</em>}
       </div>
       {app.teacher_comment && <p className="note">{app.teacher_comment}</p>}
+      {kind === 'professional' && <ReportBox app={app} open={open} onChange={onChange} />}
     </section>
+  )
+}
+
+function ReportBox({ app, open, onChange }) {
+  const [url, setUrl] = useState(app.report_url || '')
+  const [msg, setMsg] = useState(null)
+  const sent = safeUrl(app.report_url)
+
+  async function send(e) {
+    e.preventDefault()
+    const { data, error } = await supabase.rpc('submit_report', { p_kind: 'professional', p_url: url.trim() })
+    if (error) return setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    if (!data) return setMsg({ type: 'error', text: 'Тайлан илгээгдсэнгүй. Линк https:// гэж эхэлж байгаа эсэхийг шалгана уу.' })
+    setMsg({ type: 'ok', text: 'Тайлан амжилттай илгээгдлээ.' })
+    onChange()
+  }
+
+  return (
+    <div className="report-box">
+      <h3 className="mt0">Дадлагын тайлан</h3>
+      {open ? (
+        <p className="muted small">Бүртгэл хаагдсаны дараа тайлан илгээх хэсэг нээгдэнэ.</p>
+      ) : (
+        <form className="form" onSubmit={send}>
+          {sent && <p className="small">Илгээсэн тайлан: <a href={sent} target="_blank" rel="noreferrer">нээх</a></p>}
+          <label>Тайлангийн линк (Google Drive, OneDrive)
+            <input required type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
+          </label>
+          <button>{sent ? 'Тайлан шинэчлэх' : 'Тайлан илгээх'}</button>
+        </form>
+      )}
+      {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
+    </div>
   )
 }
 
@@ -353,11 +387,11 @@ function TeacherView({ kind }) {
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Оюутан</th><th>Курс</th><th>Утас</th><th>Дүн</th></tr>
+            <tr><th>Оюутан</th><th>Курс</th><th>Утас</th>{kind === 'professional' && <th>Тайлан</th>}<th>Дүн</th></tr>
           </thead>
           <tbody>
-            {shown.map((r) => <GradeRow key={r.id + '-' + r.score} r={r} onSave={save} />)}
-            {shown.length === 0 && <tr><td colSpan="4" className="muted">Бүртгүүлсэн оюутан алга.</td></tr>}
+            {shown.map((r) => <GradeRow key={r.id + '-' + r.score} r={r} kind={kind} onSave={save} />)}
+            {shown.length === 0 && <tr><td colSpan="5" className="muted">Бүртгүүлсэн оюутан алга.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -365,7 +399,8 @@ function TeacherView({ kind }) {
   )
 }
 
-function GradeRow({ r, onSave }) {
+function GradeRow({ r, kind, onSave }) {
+  const report = safeUrl(r.report_url)
   const [score, setScore] = useState(r.score ?? '')
   const changed = String(score) !== String(r.score ?? '')
   return (
@@ -376,6 +411,9 @@ function GradeRow({ r, onSave }) {
       </td>
       <td>{r.course_year}-р курс</td>
       <td>{r.phone || <span className="muted">—</span>}</td>
+      {kind === 'professional' && (
+        <td>{report ? <a href={report} target="_blank" rel="noreferrer">Нээх</a> : <span className="muted">Ирээгүй</span>}</td>
+      )}
       <td className="grade-cell">
         <input type="number" min="0" max="100" value={score} onChange={(e) => setScore(e.target.value)} placeholder="0–100" />
         <button className="small" disabled={!changed} onClick={() => onSave(r.id, { score: score === '' ? null : Number(score) })}>

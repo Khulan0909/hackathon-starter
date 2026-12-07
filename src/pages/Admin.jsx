@@ -109,7 +109,7 @@ function Applications() {
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Оюутан</th><th>Утас</th><th>Курс</th><th>Дадлага</th><th>Байгууллага</th><th>Дүн</th><th>Огноо</th><th></th></tr>
+            <tr><th>Оюутан</th><th>Утас</th><th>Курс</th><th>Дадлага</th><th>Байгууллага</th><th>Тайлан</th><th>Дүн</th><th>Огноо</th><th></th></tr>
           </thead>
           <tbody>
             {shown.map((r) => (
@@ -131,12 +131,17 @@ function Applications() {
                     </select>
                   )}
                 </td>
+                <td>
+                  {r.kind === 'intro' ? <span className="muted">—</span> : safeUrl(r.report_url) ? (
+                    <a href={safeUrl(r.report_url)} target="_blank" rel="noreferrer">Нээх</a>
+                  ) : <span className="muted">Ирээгүй</span>}
+                </td>
                 <td>{r.score != null ? <b>{r.score}</b> : <span className="muted">—</span>}</td>
                 <td className="small muted">{fmtDate(r.created_at)}</td>
                 <td><button className="danger small" onClick={() => remove(r)}>Устгах</button></td>
               </tr>
             ))}
-            {shown.length === 0 && <tr><td colSpan="8" className="muted">Бүртгүүлсэн оюутан алга.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan="9" className="muted">Бүртгүүлсэн оюутан алга.</td></tr>}
           </tbody>
         </table>
       </div>

@@ -24,6 +24,13 @@ export default function MyProfile() {
   if (loading) return <div className="wrap page"><p className="muted">Ачаалж байна...</p></div>
   if (!session || role !== 'teacher') return <NoAccess title="Зөвхөн багшид" text="Энэ хэсэгт багш өөрийн мэдээллийг засна." />
 
+  // Картгүй бол бүртгэлийн мэдээллээр урьдчилан бөглөнө
+  const view = card || {
+    full_name: profile?.full_name || '',
+    email: profile?.email || session.user.email,
+    position: 'Багш',
+  }
+
   return (
     <div className="wrap page">
       <div className="page-head">
@@ -31,20 +38,20 @@ export default function MyProfile() {
           <h1 className="mt0">Миний профайл</h1>
           <p className="lead">Энэ мэдээлэл "Багш нар" хуудсанд бүх хүнд харагдана.</p>
         </div>
-        {card && !editing && <button onClick={() => setEditing(true)}>Мэдээлэл засах</button>}
+        {card !== undefined && !editing && <button onClick={() => setEditing(true)}>Мэдээлэл засах</button>}
       </div>
 
       {card === undefined && <p className="muted">Ачаалж байна...</p>}
 
-      {card && (
+      {card !== undefined && (
         <div className="profile-layout">
           <div className="profile-preview">
-            <TeacherCard s={card} />
+            <TeacherCard s={{ id: 0, ...view }} />
           </div>
           {editing ? (
             <StaffForm
-              key={card.id + '-' + card.photo_url}
-              initial={card}
+              key={(card?.id || 'new') + '-' + (card?.photo_url || '')}
+              initial={card || view}
               mode="self"
               folder={session.user.id}
               onSaved={() => {
@@ -55,33 +62,17 @@ export default function MyProfile() {
             />
           ) : (
             <div className="card profile-info">
-              <h2 className="mt0">{card.full_name}</h2>
+              <h2 className="mt0">{view.full_name || 'Нэр оруулаагүй'}</h2>
               <dl className="info">
-                <dt>Албан тушаал</dt><dd>{card.position}</dd>
-                <dt>Зэрэг</dt><dd>{card.degree || '—'}</dd>
-                <dt>Имэйл</dt><dd>{card.email || '—'}</dd>
-                <dt>Өрөө</dt><dd>{card.room || '—'}</dd>
-                <dt>Хичээлүүд</dt><dd>{card.courses || '—'}</dd>
+                <dt>Албан тушаал</dt><dd>{view.position}</dd>
+                <dt>Зэрэг</dt><dd>{view.degree || '—'}</dd>
+                <dt>Имэйл</dt><dd>{view.email || '—'}</dd>
+                <dt>Өрөө</dt><dd>{view.room || '—'}</dd>
               </dl>
-              {card.bio ? <p className="news-body">{card.bio}</p> : <p className="muted small">Товч танилцуулга оруулаагүй байна.</p>}
+              {!card && <p className="muted small">"Мэдээлэл засах" товчоор зураг, зэрэг, өрөөгөө нэмж хадгална уу.</p>}
             </div>
           )}
         </div>
-      )}
-
-      {card === null && (
-        <>
-          <p className="alert ok">Таны мэдээлэл "Багш нар" хуудсанд хараахан алга байна. Доорх маягтыг бөглөж нэмнэ үү.</p>
-          <div className="narrow-wide">
-            <StaffForm
-              key="new"
-              initial={{ full_name: profile?.full_name || '', email: profile?.email || session.user.email, position: 'Багш' }}
-              mode="self"
-              folder={session.user.id}
-              onSaved={load}
-            />
-          </div>
-        </>
       )}
     </div>
   )

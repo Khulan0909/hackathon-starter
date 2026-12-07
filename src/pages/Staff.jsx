@@ -15,7 +15,6 @@ export function TeacherCard({ s }) {
       <div className="teacher-body">
         <h3>{s.full_name}</h3>
         <p className="role">{s.position}</p>
-        {s.bio && <p className="small bio">{s.bio}</p>}
         <dl className="teacher-info small">
           {s.degree && (<><dt>Зэрэг</dt><dd>{s.degree}</dd></>)}
           {s.email && (<><dt>Имэйл</dt><dd><a href={'mailto:' + s.email}>{s.email}</a></dd></>)}

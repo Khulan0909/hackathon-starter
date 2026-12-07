@@ -687,3 +687,4 @@ body { overflow-x: clip; }
 .grade-box em { color: var(--muted); font-style: normal; }
 .grade-cell { display: flex; gap: 8px; align-items: center; min-width: 200px; }
 .grade-cell input { width: 90px; margin: 0; }
+.report-box { margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--line); }

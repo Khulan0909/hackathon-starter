@@ -146,14 +146,10 @@ export default function StaffForm({ initial, mode, folder, teachers = [], onSave
       )}
 
       <label>Эрдмийн зэрэг, цол<input value={f.degree} onChange={set('degree')} placeholder="Жишээ: Магистр, Доктор (Ph.D)" /></label>
-      <label>Заадаг хичээлүүд<input value={f.courses} onChange={set('courses')} /></label>
       <div className="row">
         <label>Имэйл<input type="email" value={f.email} onChange={set('email')} /></label>
         <label>Өрөө<input value={f.room} onChange={set('room')} placeholder="B702" /></label>
       </div>
-      <label>Товч танилцуулга
-        <textarea rows="3" value={f.bio} onChange={set('bio')} placeholder="Судалгааны чиглэл, туршлага..." />
-      </label>
 
       <div className="actions">
         <button disabled={busy}>Хадгалах</button>
