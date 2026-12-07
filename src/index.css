@@ -572,3 +572,36 @@ td.eval input, td.eval textarea { margin: 0 0 6px; }
   .intro-video { margin-top: -84px; }
   .sound-btn { right: 12px; bottom: 12px; padding: 7px 12px; font-size: .78rem; }
 }
+
+/* ===== Нүүр: бичлэг + scroll reveal ===== */
+.intro-video { background: #fff; isolation: isolate; }
+.intro-video video { transform: scale(1.015); }               /* ирмэгийн зураасыг нуух */
+.intro-video::after {                                          /* доод ирмэгийг цагаан руу уусгах */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22%;
+  background: linear-gradient(to bottom, rgba(255,255,255,0), #fff); pointer-events: none; z-index: 1;
+}
+.sound-btn { z-index: 2; }
+
+/* Бичлэгийн дараах hero */
+.intro-video + .hero { margin-top: 0; padding: 90px 0 110px; background: #fff; }
+.home-body { padding-top: 0; }
+.home-body > * { animation: none; }
+
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.reveal.in { opacity: 1; transform: none; }
+.reveal.d1 { transition-delay: .08s; } .reveal.d2 { transition-delay: .16s; } .reveal.d3 { transition-delay: .24s; }
+.hero-inner > * { animation: none; }
+body { overflow-x: clip; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
+
+/* Бичлэг ба hero-ийн заагт зураас үүсэхгүй */
+.intro-video + .hero .blobs { top: 60px; }
+.intro-video + .hero::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 180px; z-index: 0; pointer-events: none;
+  background: linear-gradient(to bottom, #fff 0%, rgba(255,255,255,0) 100%);
+}
+.intro-video + .hero .dots { mask-image: linear-gradient(to bottom, transparent, rgba(0,0,0,.5) 30%, transparent 85%); -webkit-mask-image: linear-gradient(to bottom, transparent, rgba(0,0,0,.5) 30%, transparent 85%); }
+.intro-video + .hero::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 200px; z-index: 0; pointer-events: none;
+  background: linear-gradient(to top, #fff 0%, rgba(255,255,255,0) 100%);
+}
