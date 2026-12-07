@@ -1,5 +1,7 @@
 # Hackathon Starter — React (Vite) + Supabase + Vercel
 
+🔗 **Сайт:** [hackathon-starter-three-chi.vercel.app](https://hackathon-starter-three-chi.vercel.app/)
+
 ## Ажиллуулах
 ```bash
 npm install
