@@ -605,3 +605,28 @@ body { overflow-x: clip; }
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 200px; z-index: 0; pointer-events: none;
   background: linear-gradient(to top, #fff 0%, rgba(255,255,255,0) 100%);
 }
+
+/* ===== Бичлэг → hero заагийг бүрэн уусгах ===== */
+.intro-video + .hero .blobs { top: 32%; }
+.intro-video + .hero::before { z-index: 1; height: 260px; }
+.intro-video + .hero::after { z-index: 1; }
+.intro-video + .hero .hero-inner { z-index: 2; }
+.intro-video::after { height: 35%; }
+
+/* ===== Гарчиг үг үгээрээ үсэрч гарна ===== */
+.hero-title { background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--navy); }
+.hero-title.reveal { opacity: 1; transform: none; }
+.hero-title .word {
+  display: inline-block; margin: 0 .14em;
+  background: linear-gradient(180deg, var(--navy) 30%, var(--blue) 120%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  opacity: 0; transform: translateY(46px) scale(.92);
+  transition: opacity .6s var(--ease), transform .8s cubic-bezier(.34, 1.56, .64, 1);
+}
+.hero-title.in .word { opacity: 1; transform: none; }
+/* Badge, тайлбар, товчнууд мөн ижил үсрэлттэй */
+.reveal.pop { transform: translateY(34px) scale(.96); transition: opacity .6s var(--ease), transform .8s cubic-bezier(.34, 1.56, .64, 1); }
+.reveal.pop.in { transform: none; }
+@media (prefers-reduced-motion: reduce) { .hero-title .word { opacity: 1; transform: none; } }
+.hero h1.hero-title { max-width: 1000px; }
+.hero-title .word { margin: 0 .12em; }

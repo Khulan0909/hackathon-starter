@@ -78,10 +78,14 @@ export default function Home() {
         <div className="blobs" aria-hidden="true"><span /><span /><span /></div>
         <div className="dots" aria-hidden="true" />
         <div className="wrap hero-inner">
-          <a href="#/staff" className="hero-badge reveal">СЭЗИС · {DEPT.short} тэнхим →</a>
-          <h1 className="reveal d1">{DEPT.name}</h1>
-          <p className="hero-lead reveal d2">{DEPT.mission}</p>
-          <div className="hero-actions reveal d3">
+          <a href="#/staff" className="hero-badge reveal pop">СЭЗИС · {DEPT.short} тэнхим →</a>
+          <h1 className="hero-title reveal">
+            {DEPT.name.split(' ').map((w, i) => (
+              <span key={i} className="word" style={{ transitionDelay: 0.12 + i * 0.12 + 's' }}>{w}</span>
+            ))}
+          </h1>
+          <p className="hero-lead reveal pop" style={{ transitionDelay: '.55s' }}>{DEPT.mission}</p>
+          <div className="hero-actions reveal pop" style={{ transitionDelay: '.7s' }}>
             <a href="#/staff" className="btn btn-lg">Багш нартай танилцах</a>
             <a href="#/internship" className="btn btn-ghost btn-lg">Дадлагын мэдээлэл</a>
           </div>
