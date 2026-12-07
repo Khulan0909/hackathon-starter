@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import Home from './pages/Home.jsx'
 import Staff from './pages/Staff.jsx'
 import Internship, { InternshipHub } from './pages/Internship.jsx'
@@ -17,9 +18,15 @@ function useRoute() {
   const get = () => window.location.hash.replace(/^#/, '') || '/'
   const [route, setRoute] = useState(get)
   useEffect(() => {
+    // Хуудас солигдохдоо зөөлөн (cross-fade) шилжинэ
     const onChange = () => {
-      setRoute(get())
-      window.scrollTo(0, 0)
+      const go = () => {
+        flushSync(() => setRoute(get()))
+        window.scrollTo({ top: 0, behavior: 'instant' })
+      }
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      if (document.startViewTransition && !reduce) document.startViewTransition(go)
+      else go()
     }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
