@@ -129,13 +129,14 @@ export default function MyWorks() {
 
 const EMPTY = {
   title: '', description: '', folder: '', course_code: '', semester: '', category_id: '',
-  link_url: '', file_url: '', cover_url: '', is_public: true,
+  link_url: '', file_url: '', is_public: true,
 }
 
 function WorkForm({ initial, cats, folders, userId, onDone, onCancel }) {
   const [f, setF] = useState({
     ...EMPTY,
     ...Object.fromEntries(Object.entries(initial || {}).map(([k, v]) => [k, v ?? ''])),
+    images: initial?.images?.length ? initial.images : initial?.cover_url ? [initial.cover_url] : [],
   })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
@@ -157,6 +158,25 @@ function WorkForm({ initial, cats, folders, userId, onDone, onCancel }) {
     e.target.value = ''
   }
 
+  async function onImages(e) {
+    const files = [...(e.target.files || [])].slice(0, 3 - f.images.length)
+    e.target.value = ''
+    if (!files.length) return
+    setBusy(true)
+    setMsg(null)
+    try {
+      const urls = []
+      for (const file of files) urls.push(await uploadFile('works', userId, file, 3))
+      setF((p) => ({ ...p, images: [...p.images, ...urls].slice(0, 3) }))
+      setMsg({ type: 'ok', text: 'Зураг нэмэгдлээ. Өөрчлөлтөө хадгална уу.' })
+    } catch (err) {
+      setMsg({ type: 'error', text: 'Зураг оруулж чадсангүй: ' + err.message })
+    }
+    setBusy(false)
+  }
+  const removeImage = (i) => setF((p) => ({ ...p, images: p.images.filter((_, j) => j !== i) }))
+  const makeFirst = (i) => setF((p) => ({ ...p, images: [p.images[i], ...p.images.filter((_, j) => j !== i)] }))
+
   async function submit(e) {
     e.preventDefault()
     if (f.link_url && !/^https?:\/\//i.test(f.link_url)) {
@@ -172,7 +192,8 @@ function WorkForm({ initial, cats, folders, userId, onDone, onCancel }) {
       category_id: f.category_id ? Number(f.category_id) : null,
       link_url: f.link_url.trim() || null,
       file_url: f.file_url || null,
-      cover_url: f.cover_url || null,
+      images: f.images,
+      cover_url: f.images[0] || null,
       is_public: !!f.is_public,
     }
     const q = initial?.id ? supabase.from('works').update(row).eq('id', initial.id) : supabase.from('works').insert(row)
@@ -213,12 +234,26 @@ function WorkForm({ initial, cats, folders, userId, onDone, onCancel }) {
       <label>Тайлбар<textarea rows="3" value={f.description} onChange={set('description')} /></label>
       <div className="row">
         <div>
-          <span className="field-label">Хавтасны зураг</span>
-          <label className="file-btn">
-            {f.cover_url ? 'Зураг солих' : 'Зураг оруулах'}
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => onUpload(e, 'cover_url', 3)} disabled={busy} />
-          </label>
-          {f.cover_url && <img className="cover-preview" src={f.cover_url} alt="" />}
+          <span className="field-label">Зураг ({f.images.length}/3 · эхнийх нь нүүр зураг болно)</span>
+          {f.images.length > 0 && (
+            <div className="img-slots">
+              {f.images.map((u, i) => (
+                <div key={u} className={'img-slot' + (i === 0 ? ' first' : '')}>
+                  <img src={u} alt="" />
+                  {i === 0 ? <span className="img-badge">Нүүр</span> : (
+                    <button type="button" className="img-first" onClick={() => makeFirst(i)} title="Нүүр зураг болгох">Нүүр болгох</button>
+                  )}
+                  <button type="button" className="img-del" onClick={() => removeImage(i)} aria-label="Устгах">×</button>
+                </div>
+              ))}
+            </div>
+          )}
+          {f.images.length < 3 && (
+            <label className="file-btn">
+              Зураг нэмэх
+              <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={onImages} disabled={busy} />
+            </label>
+          )}
         </div>
         <div>
           <span className="field-label">Файл (PDF, PPTX, DOCX, ZIP · 10MB)</span>

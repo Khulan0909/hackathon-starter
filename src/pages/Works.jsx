@@ -6,11 +6,28 @@ import { safeUrl } from '../constants.js'
 export function WorkCard({ w, cat, showAuthor = true, actions }) {
   const link = safeUrl(w.link_url)
   const file = safeUrl(w.file_url)
-  const cover = safeUrl(w.cover_url)
+  const imgs = (w.images?.length ? w.images : [w.cover_url]).map(safeUrl).filter(Boolean)
+  const [idx, setIdx] = useState(0)
+  const go = (d) => (e) => { e.preventDefault(); setIdx((i) => (i + d + imgs.length) % imgs.length) }
   return (
     <article className="card work">
       <div className="work-cover">
-        {cover ? <img src={cover} alt="" /> : <span>{(w.course_code || w.title).slice(0, 6)}</span>}
+        {imgs.length ? (
+          <div className="slides" style={{ transform: `translateX(-${idx * 100}%)` }}>
+            {imgs.map((u) => <img key={u} src={u} alt="" loading="lazy" />)}
+          </div>
+        ) : <span>{(w.course_code || w.title).slice(0, 6)}</span>}
+        {imgs.length > 1 && (
+          <>
+            <button type="button" className="slide-btn prev" onClick={go(-1)} aria-label="Өмнөх зураг">‹</button>
+            <button type="button" className="slide-btn next" onClick={go(1)} aria-label="Дараагийн зураг">›</button>
+            <div className="slide-dots">
+              {imgs.map((u, i) => (
+                <button type="button" key={u} className={i === idx ? 'on' : ''} onClick={(e) => { e.preventDefault(); setIdx(i) }} aria-label={i + 1 + '-р зураг'} />
+              ))}
+            </div>
+          </>
+        )}
         {!w.is_public && <span className="work-private">Хувийн</span>}
       </div>
       <div className="work-body">
