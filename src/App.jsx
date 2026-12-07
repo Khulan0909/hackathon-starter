@@ -10,7 +10,7 @@ import Works from './pages/Works.jsx'
 import MyWorks from './pages/MyWorks.jsx'
 import Portfolio from './pages/Portfolio.jsx'
 import Feedback from './pages/Feedback.jsx'
-import { DEPT, LINKS } from './data.js'
+import { DEPT, LINKS, CONTACT } from './data.js'
 import { useAuth, ROLES } from './auth.jsx'
 
 function useRoute() {
@@ -134,11 +134,15 @@ export default function App() {
         <div className="blobs left" aria-hidden="true"><span /><span /><span /></div>
         <div className="wrap footer-inner">
           <div>
+            <p className="footer-school">{DEPT.school}</p>
             <strong>{DEPT.name}</strong>
-            <p className="muted">{DEPT.school}</p>
+            <div className="footer-contact">
+              <a href={'mailto:' + CONTACT.email}>✉ {CONTACT.email}</a>
+              <a href={CONTACT.facebook} target="_blank" rel="noreferrer">ƒ Facebook</a>
+            </div>
           </div>
           <div className="footer-links">
-            {LINKS.map(([label, url]) => (
+            {LINKS.slice(0, 2).map(([label, url]) => (
               <a key={url} href={url} target="_blank" rel="noreferrer">{label}</a>
             ))}
           </div>

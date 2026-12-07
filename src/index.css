@@ -739,3 +739,78 @@ body { overflow-x: clip; }
 .slide-dots button:hover, .img-del:hover, .img-first:hover, .slide-dots button:active { transform: none; box-shadow: 0 0 0 1px rgba(15,23,42,.15); }
 .img-del:hover { color: #fff; }
 .img-first:hover { color: var(--blue); }
+
+/* ===== Нүүр хуудасны шинэ бүтэц ===== */
+.stat-icon { display: block; color: var(--blue); margin-bottom: 10px; }
+.sec-eyebrow { margin-top: 3.2rem; font-size: .72rem; font-weight: 700; }
+.sec-title { margin-top: .2rem; margin-bottom: 1.4rem; }
+
+/* Хэвтээ timeline */
+.htimeline {
+  list-style: none; padding: 0; margin: 0; position: relative;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+}
+.htimeline::before {
+  content: ''; position: absolute; left: 7px; right: 0; top: 7px; height: 2px;
+  background: linear-gradient(90deg, var(--blue), var(--sky) 60%, var(--blue-soft));
+}
+.htimeline li { position: relative; padding-top: 30px; }
+.htimeline .dot {
+  position: absolute; top: 0; left: 0; width: 16px; height: 16px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue), var(--sky)); box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--blue-soft);
+}
+.htimeline .year { display: block; font-size: 1.35rem; font-weight: 800; color: var(--navy); letter-spacing: -.02em; }
+.htimeline p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; max-width: 300px; }
+.tl-badge, .tag {
+  display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .72rem; font-weight: 600;
+  background: var(--blue-soft); color: var(--blue);
+}
+.tl-badge { margin-top: 4px; }
+
+/* Хөтөлбөрийн картууд (2x2) */
+.program-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+.program-card { display: flex; flex-direction: column; }
+.program-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: rgba(30, 63, 154, .25); }
+.program-card.featured { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue), var(--shadow); }
+.program-card h3 { margin: 12px 0 4px; }
+.program-card p { margin: 0 0 14px; font-size: .92rem; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+button.more-link {
+  margin-top: auto; align-self: flex-start; padding: 0; background: none; box-shadow: none;
+  color: var(--blue); font-size: .88rem; font-weight: 600; border-radius: 0;
+}
+button.more-link span { transition: transform .2s var(--ease); display: inline-block; }
+button.more-link:hover { color: var(--blue-600); box-shadow: none; transform: none; }
+button.more-link:hover span { transform: translateX(4px); }
+
+/* Элсэлтийн баннер */
+.admission-cta {
+  margin-top: 3rem; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  padding: 26px 30px; border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--blue-soft), var(--blue-softer)); border: 1px solid var(--line);
+}
+.admission-cta h3 { margin: 0 0 4px; font-size: 1.25rem; color: var(--blue); }
+.admission-cta p { margin: 0; color: var(--muted); }
+
+/* Хөтөлбөрийн pop-up */
+.program-modal { width: min(620px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; }
+.program-modal h2 { margin: 12px 0 6px; padding-right: 40px; }
+.pm-details { margin: 18px 0 0; display: grid; gap: 12px; }
+.pm-details > div { padding: 14px 16px; border-radius: 14px; background: var(--blue-softer); border: 1px solid var(--line); }
+.pm-details dt { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--blue); }
+.pm-details dd { margin: 4px 0 0; color: var(--ink); font-size: .94rem; }
+.pm-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+
+/* Footer холбоо барих */
+.footer .footer-school { margin: 0 0 2px; color: var(--blue); font-size: .85rem; font-weight: 600; }
+.footer-contact { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; font-size: .86rem; }
+.footer-contact a { color: var(--muted); }
+.footer-contact a:hover { color: var(--blue); }
+
+@media (max-width: 720px) {
+  .program-grid { grid-template-columns: 1fr; }
+  .htimeline { grid-template-columns: 1fr; gap: 18px; }
+  .htimeline::before { left: 7px; right: auto; top: 8px; bottom: 8px; width: 2px; height: auto; }
+  .htimeline li { padding: 0 0 0 30px; }
+  .admission-cta { flex-direction: column; align-items: flex-start; }
+}
