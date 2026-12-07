@@ -668,3 +668,12 @@ body { overflow-x: clip; }
 .list-person .org-logo { width: 44px; height: 44px; border-radius: 12px; font-size: .75rem; flex: none; }
 .photo-row .org-logo { flex: none; }
 .modal .teacher-info { grid-template-columns: 90px 1fr; }
+
+/* Багшийн профайл */
+.profile-layout { display: grid; grid-template-columns: 280px 1fr; gap: 22px; align-items: start; }
+.profile-preview .teacher { max-width: 280px; }
+.profile-info .info { grid-template-columns: 120px 1fr; }
+@media (max-width: 860px) { .profile-layout { grid-template-columns: 1fr; } }
+
+/* Хамтрагчийн лого (апп icon) */
+.org-logo img { padding: 0; object-fit: cover; }

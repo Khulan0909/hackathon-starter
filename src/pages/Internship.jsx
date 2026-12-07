@@ -253,7 +253,6 @@ function OrgList({ orgs, title = 'Хамтрагч байгууллагууд' }
 }
 
 function ApplyForm({ userId, kind, orgs, profile, onDone }) {
-  const isPro = kind === 'professional'
   const [f, setF] = useState({ ...EMPTY, full_name: profile?.full_name || '', student_code: profile?.student_code || '' })
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -270,8 +269,8 @@ function ApplyForm({ userId, kind, orgs, profile, onDone }) {
       student_code: f.student_code.trim().toUpperCase(),
       phone: f.phone.trim(),
       course_year: Number(f.course_year),
-      org_id: isPro && f.org_id ? Number(f.org_id) : null,
-      motivation: isPro ? f.motivation.trim() || null : null,
+      org_id: null,
+      motivation: null,
     })
     setBusy(false)
     if (error) {
@@ -298,19 +297,6 @@ function ApplyForm({ userId, kind, orgs, profile, onDone }) {
           </select>
         </label>
       </div>
-      {isPro && (
-        <>
-          <label>Дадлага хийх байгууллага
-            <select value={f.org_id} onChange={set('org_id')}>
-              <option value="">Тэнхимээс томилуулах</option>
-              {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-            </select>
-          </label>
-          <label>Энэ байгууллагыг сонгосон шалтгаан (заавал биш)
-            <textarea rows="3" value={f.motivation} onChange={set('motivation')} />
-          </label>
-        </>
-      )}
       <button disabled={busy}>{busy ? 'Бүртгэж байна...' : 'Дадлагад бүртгүүлэх'}</button>
       {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
     </form>
@@ -346,7 +332,7 @@ function MyProgress({ app, kind, onChange }) {
       <section className="card form">
         <h2 className="mt0">Дэлгэрэнгүй</h2>
         <dl className="info">
-          <dt>Байгууллага</dt><dd>{kind === 'intro' ? 'Сургууль дээр' : app.internship_orgs?.name || 'Томилогдоогүй'}</dd>
+          <dt>Байгууллага</dt><dd>{kind === 'intro' ? 'Сургууль дээр' : app.internship_orgs?.name || 'Тэнхим томилно'}</dd>
           <dt>Удирдагч багш</dt><dd>{app.teacher?.full_name || app.teacher?.email || 'Томилогдоогүй'}</dd>
           <dt>Илгээсэн огноо</dt><dd>{fmtDate(app.created_at)}</dd>
           {app.score != null && (<><dt>Үнэлгээ</dt><dd><b>{app.score}/100</b></dd></>)}

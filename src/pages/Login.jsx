@@ -16,7 +16,7 @@ export default function Login() {
       const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password })
       setBusy(false)
       if (error) return setMsg({ type: 'error', text: 'Имэйл эсвэл нууц үг буруу байна.' })
-      window.location.hash = '#/internship'
+      window.location.hash = '#/'
     } else {
       const { data, error } = await supabase.auth.signUp({
         email: f.email.trim(),
@@ -28,7 +28,7 @@ export default function Login() {
       if (!data.session) {
         return setMsg({ type: 'ok', text: 'Бүртгэл үүслээ. Имэйлд ирсэн холбоосоор баталгаажуулаад нэвтэрнэ үү.' })
       }
-      window.location.hash = '#/internship'
+      window.location.hash = '#/'
     }
   }
 

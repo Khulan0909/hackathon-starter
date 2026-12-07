@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient.js'
 import { initials } from '../components/StaffForm.jsx'
 
-function TeacherCard({ s }) {
+export function TeacherCard({ s }) {
   return (
     <article className="card teacher">
       <div className="teacher-photo">

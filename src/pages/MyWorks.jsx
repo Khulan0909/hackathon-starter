@@ -65,7 +65,6 @@ export default function MyWorks() {
         </div>
         <div className="actions">
           <a className="btn btn-ghost" href={'#/portfolio/' + session.user.id}>Портфолио харах</a>
-          <button className="btn-ghost" onClick={copyLink}>Линк хуулах</button>
           {!editing && <button onClick={() => setEditing('new')}>+ Бүтээл нэмэх</button>}
         </div>
       </div>

@@ -87,7 +87,9 @@ export default function StaffForm({ initial, mode, folder, teachers = [], onSave
           sort: Number(f.sort) || 100,
           profile_id: f.profile_id || null,
         }
-      : common
+      : initial?.id
+        ? { ...common, full_name: f.full_name.trim() }
+        : { ...common, full_name: f.full_name.trim(), position: 'Багш', profile_id: folder }
     const q = initial?.id
       ? supabase.from('staff').update(row).eq('id', initial.id)
       : supabase.from('staff').insert(row)
@@ -137,7 +139,10 @@ export default function StaffForm({ initial, mode, folder, teachers = [], onSave
           </label>
         </>
       ) : (
-        <p className="person-title"><b>{f.full_name}</b> · {f.position}</p>
+        <>
+          <label>Нэр<input required value={f.full_name} onChange={set('full_name')} placeholder="Б.Болд" /></label>
+          <p className="muted small">Албан тушаал: {f.position || 'Багш'} (тэнхимийн админ өөрчилнө)</p>
+        </>
       )}
 
       <label>Эрдмийн зэрэг, цол<input value={f.degree} onChange={set('degree')} placeholder="Жишээ: Магистр, Доктор (Ph.D)" /></label>
