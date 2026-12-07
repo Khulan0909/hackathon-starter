@@ -56,7 +56,7 @@ export default function App() {
               <small>{DEPT.school}</small>
             </span>
           </a>
-          <button className="menu-btn" onClick={() => setOpen(!open)} aria-label="Цэс">☰</button>
+          <button className="menu-btn" onClick={() => setOpen(!open)} aria-label="Цэс">{open ? '✕' : '☰'}</button>
           <nav className={open ? 'nav open' : 'nav'}>
             {nav.map(([href, label]) => (
               <a key={href} href={'#' + href} className={route === href ? 'active' : ''} onClick={close}>
@@ -105,6 +105,7 @@ export default function App() {
       <main>{page}</main>
 
       <footer className="footer">
+        <div className="blobs left" aria-hidden="true"><span /><span /><span /></div>
         <div className="wrap footer-inner">
           <div>
             <strong>{DEPT.name}</strong>
