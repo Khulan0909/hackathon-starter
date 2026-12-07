@@ -89,12 +89,9 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="wrap topbar-inner">
-          <a href="#/" className="brand">
-            <span className="logo">{DEPT.short}</span>
-            <span className="brand-text">
-              {DEPT.name}
-              <small>{DEPT.school}</small>
-            </span>
+          <a href="#/" className="brand" aria-label="ISMD нүүр хуудас">
+            <img src="/ufe-logo.png" alt="UFE" className="brand-logo" />
+            <span className="brand-name">ISMD</span>
           </a>
           <button className={'menu-btn' + (open ? ' open' : '')} onClick={() => setOpen(!open)} aria-label="Цэс"><span /><span /><span /></button>
           <nav className={open ? 'nav open' : 'nav'}>
