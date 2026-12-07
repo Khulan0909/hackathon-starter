@@ -30,7 +30,7 @@ export default function MyWorks() {
 
   if (loading) return <div className="wrap page"><p className="muted">Ачаалж байна...</p></div>
   if (!session) return <Gate title="Миний бүтээлүүд" />
-  if (role !== 'student') return <NoAccess text="Энэ хэсэгт оюутан өөрийн бүтээлүүдийг хадгална." />
+  if (role !== 'student') return <NoAccess text="Энэ хэсэг зөвхөн оюутанд зориулагдсан." />
 
   const byId = Object.fromEntries(cats.map((c) => [c.id, c]))
   const folders = groupBy(rows, 'folder')
@@ -48,7 +48,7 @@ export default function MyWorks() {
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(portfolioUrl)
-      setMsg({ type: 'ok', text: 'Портфолиогийн линк хуулагдлаа ✅' })
+      setMsg({ type: 'ok', text: 'Портфолиогийн линк хуулагдлаа.' })
     } catch {
       setMsg({ type: 'ok', text: portfolioUrl })
     }
@@ -60,12 +60,12 @@ export default function MyWorks() {
         <div>
           <h1 className="mt0">Миний бүтээлүүд</h1>
           <p className="lead">
-            Суралцах хугацааны бие даалт, төслөө хавтас болгон хадгалаарай. Төгсөхөд энэ нь таны портфолио болно.
+            Суралцах хугацаандаа хийсэн бие даалт, төслөө хавтсаар ангилж хадгална уу. Төгсөх үед энэ нь таны портфолио болно.
           </p>
         </div>
         <div className="actions">
           <a className="btn btn-ghost" href={'#/portfolio/' + session.user.id}>Портфолио харах</a>
-          <button className="btn-ghost" onClick={copyLink}>🔗 Линк хуулах</button>
+          <button className="btn-ghost" onClick={copyLink}>Линк хуулах</button>
           {!editing && <button onClick={() => setEditing('new')}>+ Бүтээл нэмэх</button>}
         </div>
       </div>
@@ -90,14 +90,14 @@ export default function MyWorks() {
         <aside className="folders card">
           <p className="eyebrow">Дижитал хавтас</p>
           <button className={'folder' + (folder === 'all' ? ' on' : '')} onClick={() => setFolder('all')}>
-            🗂 Бүгд <b>{rows.length}</b>
+            Бүгд <b>{rows.length}</b>
           </button>
           {folderNames.map((f) => (
             <button key={f} className={'folder' + (folder === f ? ' on' : '')} onClick={() => setFolder(f)}>
-              📁 {f} <b>{folders[f].length}</b>
+              {f} <b>{folders[f].length}</b>
             </button>
           ))}
-          <p className="muted small">Шинэ хавтас үүсгэхдээ бүтээл нэмэх үед хавтасны шинэ нэр бичнэ.</p>
+          <p className="muted small">Шинэ хавтас үүсгэхийн тулд бүтээл нэмэхдээ хавтасны шинэ нэр бичнэ үү.</p>
         </aside>
         <div>
           <div className="works-grid">
@@ -118,7 +118,7 @@ export default function MyWorks() {
           </div>
           {shown.length === 0 && (
             <div className="card empty">
-              <p>Одоогоор бүтээл алга.</p>
+              <p>Танд одоогоор бүтээл алга байна.</p>
               <button onClick={() => setEditing('new')}>+ Эхний бүтээлээ нэмэх</button>
             </div>
           )}
@@ -150,7 +150,7 @@ function WorkForm({ initial, cats, folders, userId, onDone, onCancel }) {
     try {
       const url = await uploadFile('works', userId, file, max)
       setF((p) => ({ ...p, [key]: url }))
-      setMsg({ type: 'ok', text: 'Файл орлоо. "Хадгалах" дарна уу.' })
+      setMsg({ type: 'ok', text: 'Файл хавсаргагдлаа. Өөрчлөлтөө хадгална уу.' })
     } catch (err) {
       setMsg({ type: 'error', text: 'Файл оруулж чадсангүй: ' + err.message })
     }
@@ -161,7 +161,7 @@ function WorkForm({ initial, cats, folders, userId, onDone, onCancel }) {
   async function submit(e) {
     e.preventDefault()
     if (f.link_url && !/^https?:\/\//i.test(f.link_url)) {
-      return setMsg({ type: 'error', text: 'Линк https://-ээр эхлэх ёстой.' })
+      return setMsg({ type: 'error', text: 'Линк https:// гэж эхлэх ёстой.' })
     }
     setBusy(true)
     const row = {
@@ -197,7 +197,7 @@ function WorkForm({ initial, cats, folders, userId, onDone, onCancel }) {
         <label>Хичээлийн код<input value={f.course_code} onChange={set('course_code')} placeholder="ISM432" /></label>
         <label>Улирал
           <select value={f.semester} onChange={set('semester')}>
-            <option value="">— Сонгох —</option>
+            <option value="">Сонгох</option>
             {semesterOptions().map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
@@ -205,7 +205,7 @@ function WorkForm({ initial, cats, folders, userId, onDone, onCancel }) {
       <div className="row">
         <label>Ангилал
           <select value={f.category_id} onChange={set('category_id')}>
-            <option value="">— Сонгох —</option>
+            <option value="">Сонгох</option>
             {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
@@ -227,11 +227,11 @@ function WorkForm({ initial, cats, folders, userId, onDone, onCancel }) {
             {f.file_url ? 'Файл солих' : 'Файл оруулах'}
             <input type="file" accept=".pdf,.pptx,.docx,.zip" onChange={(e) => onUpload(e, 'file_url', 10)} disabled={busy} />
           </label>
-          {f.file_url && <p className="small">✅ Файл хавсаргасан</p>}
+          {f.file_url && <p className="small">Файл хавсаргасан</p>}
         </div>
       </div>
       <label className="check">
-        <input type="checkbox" checked={!!f.is_public} onChange={set('is_public')} /> Нийтэд харуулах (Оюутны бүтээлүүд хэсэг, портфолио)
+        <input type="checkbox" checked={!!f.is_public} onChange={set('is_public')} /> Бүх хүнд харуулах (Оюутны бүтээлүүд болон портфолио хуудсанд)
       </label>
       <div className="actions">
         <button disabled={busy}>{busy ? 'Түр хүлээнэ үү...' : 'Хадгалах'}</button>

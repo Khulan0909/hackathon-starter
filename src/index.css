@@ -388,7 +388,7 @@ td.eval input, td.eval textarea { margin: 0 0 6px; }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 1180px) {
-  .menu-btn { display: grid; place-items: center; }
+  .menu-btn { display: flex; align-items: center; justify-content: center; }
   .nav {
     position: fixed; top: 92px; left: 16px; right: 16px; flex-direction: column; align-items: stretch; gap: 4px;
     background: rgba(255,255,255,.97); backdrop-filter: blur(16px); border: 1px solid var(--line);
@@ -524,3 +524,32 @@ td.eval input, td.eval textarea { margin: 0 0 6px; }
   .bar-row { grid-template-columns: 100px 1fr 30px; }
   .page-head { align-items: flex-start; }
 }
+
+/* =================== Багш нарын карт (зурагтай) =================== */
+.teachers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; margin-top: 24px; }
+.teacher { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.teacher:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+.teacher-photo {
+  aspect-ratio: 4 / 5; overflow: hidden; display: grid; place-items: center;
+  background: linear-gradient(160deg, #e9eef9, #d7e0f4);
+}
+.teacher-photo img { width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform .6s var(--ease); }
+.teacher:hover .teacher-photo img { transform: scale(1.04); }
+.teacher-initials { font-size: 2.4rem; font-weight: 800; color: var(--blue); opacity: .55; }
+.teacher-body { padding: 16px 18px 18px; }
+.teacher-body h3 { margin: 0; }
+.teacher-body .role { margin: 2px 0 8px; }
+.teacher-body .degree { color: var(--navy); font-weight: 600; margin: 0 0 4px; }
+.teacher-body .bio { margin: 0 0 8px; color: #334155; }
+.teacher-info { display: grid; grid-template-columns: 56px 1fr; gap: 4px 8px; margin: 8px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.teacher-info dt { color: var(--muted); }
+.teacher-info dd { margin: 0; color: var(--ink); word-break: break-word; }
+
+/* Цэсний товч (icon-гүй) */
+.menu-btn { flex-direction: column; gap: 4px; }
+.menu-btn span { display: block; width: 18px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .25s var(--ease), opacity .2s; }
+.menu-btn.open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.menu-btn.open span:nth-child(2) { opacity: 0; }
+.menu-btn.open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.caret { display: inline-block; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); margin-left: 4px; opacity: .6; font-size: 0; }
+.dropdown:hover .caret { transform: rotate(225deg) translateY(-1px); }

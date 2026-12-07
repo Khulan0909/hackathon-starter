@@ -58,7 +58,7 @@ export default function StaffForm({ initial, mode, folder, teachers = [], onSave
     try {
       const url = await uploadPhoto(file, folder)
       setF((prev) => ({ ...prev, photo_url: url }))
-      setMsg({ type: 'ok', text: 'Зураг орлоо. "Хадгалах" дарна уу.' })
+      setMsg({ type: 'ok', text: 'Зураг орлоо. Өөрчлөлтөө хадгална уу.' })
     } catch (err) {
       setMsg({ type: 'error', text: 'Зураг оруулж чадсангүй: ' + err.message })
     }
@@ -99,7 +99,7 @@ export default function StaffForm({ initial, mode, folder, teachers = [], onSave
         text: error.code === '23505' ? 'Энэ багшийн аккаунт өөр картад холбогдсон байна.' : 'Алдаа: ' + error.message,
       })
     }
-    setMsg({ type: 'ok', text: 'Хадгаллаа ✅' })
+    setMsg({ type: 'ok', text: 'Хадгалагдлаа.' })
     onSaved?.()
   }
 
@@ -115,7 +115,7 @@ export default function StaffForm({ initial, mode, folder, teachers = [], onSave
           {f.photo_url && (
             <button type="button" className="link-danger" onClick={() => setF({ ...f, photo_url: '' })}>Зураг хасах</button>
           )}
-          <p className="muted small">JPG, PNG, WEBP · 2MB хүртэл · дөрвөлжин зураг тохиромжтой</p>
+          <p className="muted small">JPG, PNG, WEBP, 2MB хүртэл. Босоо хөрөг зураг тохиромжтой.</p>
         </div>
       </div>
 
@@ -127,11 +127,11 @@ export default function StaffForm({ initial, mode, folder, teachers = [], onSave
             <label>Эрэмбэ<input type="number" value={f.sort} onChange={set('sort')} /></label>
           </div>
           <label className="check">
-            <input type="checkbox" checked={!!f.is_leader} onChange={set('is_leader')} /> Удирдлагад харуулах
+            <input type="checkbox" checked={!!f.is_leader} onChange={set('is_leader')} /> Жагсаалтын эхэнд харуулах
           </label>
           <label>Холбогдох багшийн аккаунт (багш өөрөө засах боломжтой болно)
             <select value={f.profile_id} onChange={set('profile_id')}>
-              <option value="">— Холбоогүй —</option>
+              <option value="">Холбоогүй</option>
               {teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name || t.email}</option>)}
             </select>
           </label>

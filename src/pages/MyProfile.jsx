@@ -21,9 +21,8 @@ export default function MyProfile() {
     return (
       <div className="wrap page narrow">
         <div className="card gate">
-          <div className="gate-icon">⛔</div>
           <h1 className="mt0">Зөвхөн багшид</h1>
-          <p className="muted">Энэ хэсэгт багшийн эрхтэй хэрэглэгч өөрийн танилцуулгыг засна.</p>
+          <p className="muted">Энэ хэсэгт багш өөрийн мэдээллийг засна.</p>
         </div>
       </div>
     )
@@ -32,11 +31,11 @@ export default function MyProfile() {
   return (
     <div className="wrap page narrow-wide">
       <h1>Миний профайл</h1>
-      <p className="lead">Энд оруулсан зураг, мэдээлэл "Удирдлага, багш нар" хуудсанд нийтэд харагдана.</p>
+      <p className="lead">Энд оруулсан зураг, мэдээлэл "Багш нар" хуудсанд бүх хүнд харагдана.</p>
       {card === undefined && <p className="muted">Ачаалж байна...</p>}
       {card === null && (
         <p className="alert error">
-          Таны аккаунт багшийн картад холбогдоогүй байна. Тэнхимийн админаас "Удирдлага, багш" табаар холбуулна уу.
+          Таны бүртгэл багшийн мэдээлэлтэй холбогдоогүй байна. Тэнхимийн админд хандана уу.
         </p>
       )}
       {card && <StaffForm key={card.id} initial={card} mode="self" folder={session.user.id} onSaved={load} />}

@@ -49,7 +49,7 @@ export default function News() {
       <div className="page-head">
         <div>
           <h1 className="mt0">Зар мэдээ</h1>
-          <p className="lead">Тэнхим, багш нарын зар мэдээлэл.</p>
+          <p className="lead">Тэнхим болон багш нараас оюутнуудад хүргэх мэдээлэл.</p>
         </div>
         {canWrite && !writing && <button onClick={() => setWriting(true)}>+ Зар нэмэх</button>}
       </div>
@@ -75,7 +75,7 @@ export default function News() {
             </button>
           ))}
         </div>
-        <input className="search" placeholder="Хайх..." value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="search" placeholder="Зар хайх" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
 
@@ -83,7 +83,7 @@ export default function News() {
         {shown.map((n) => (
           <article key={n.id} className={'card news' + (n.pinned ? ' pinned' : '')}>
             <div className="news-meta">
-              {n.pinned && <span className="tag amber">📌 Онцлох</span>}
+              {n.pinned && <span className="tag amber">Онцлох</span>}
               <CategoryTag cat={byId[n.category_id]} />
               <span className="muted small">{fmtDate(n.created_at)} · {n.author_name || 'Тэнхим'}</span>
             </div>
@@ -94,7 +94,7 @@ export default function News() {
             )}
           </article>
         ))}
-        {shown.length === 0 && <p className="muted">Зар мэдээ алга.</p>}
+        {shown.length === 0 && <p className="muted">Зар мэдээ олдсонгүй.</p>}
       </div>
     </div>
   )
@@ -127,14 +127,14 @@ function NewsForm({ cats, isAdmin, onDone, onCancel }) {
         <label>Гарчиг<input required value={f.title} onChange={set('title')} /></label>
         <label>Ангилал
           <select required value={f.category_id} onChange={set('category_id')}>
-            <option value="">— Сонгох —</option>
+            <option value="">Сонгох</option>
             {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
       </div>
       <label>Агуулга<textarea required rows="5" value={f.body} onChange={set('body')} /></label>
       {isAdmin && (
-        <label className="check"><input type="checkbox" checked={f.pinned} onChange={set('pinned')} /> Онцлох (дээр байрлана)</label>
+        <label className="check"><input type="checkbox" checked={f.pinned} onChange={set('pinned')} /> Онцлох зар болгох (жагсаалтын эхэнд харагдана)</label>
       )}
       <div className="actions">
         <button disabled={busy}>Нийтлэх</button>

@@ -11,7 +11,7 @@ export function WorkCard({ w, cat, showAuthor = true, actions }) {
     <article className="card work">
       <div className="work-cover">
         {cover ? <img src={cover} alt="" /> : <span>{(w.course_code || w.title).slice(0, 6)}</span>}
-        {!w.is_public && <span className="work-private">🔒 Хувийн</span>}
+        {!w.is_public && <span className="work-private">Хувийн</span>}
       </div>
       <div className="work-body">
         <div className="news-meta">
@@ -22,14 +22,14 @@ export function WorkCard({ w, cat, showAuthor = true, actions }) {
         {w.description && <p className="muted small clamp">{w.description}</p>}
         <div className="work-foot small">
           {showAuthor && (
-            <a href={'#/portfolio/' + w.author_id} className="work-author">👤 {w.author_name || 'Оюутан'}</a>
+            <a href={'#/portfolio/' + w.author_id} className="work-author">{w.author_name || 'Оюутан'}</a>
           )}
           <span className="muted">{w.semester || fmtDate(w.created_at)}</span>
         </div>
         {(link || file || actions) && (
           <div className="actions">
-            {link && <a className="btn btn-ghost small-btn" href={link} target="_blank" rel="noreferrer">Үзэх ↗</a>}
-            {file && <a className="btn btn-ghost small-btn" href={file} target="_blank" rel="noreferrer">Файл ↓</a>}
+            {link && <a className="btn btn-ghost small-btn" href={link} target="_blank" rel="noreferrer">Үзэх</a>}
+            {file && <a className="btn btn-ghost small-btn" href={file} target="_blank" rel="noreferrer">Файл татах</a>}
             {actions}
           </div>
         )}
@@ -63,7 +63,7 @@ export default function Works() {
   return (
     <div className="wrap page">
       <h1>Оюутны бүтээлүүд</h1>
-      <p className="lead">Тэнхимийн оюутнуудын бие даалт, төсөл, судалгааны ажлууд.</p>
+      <p className="lead">Тэнхимийн оюутнуудын бие даалт, төсөл болон судалгааны ажлууд.</p>
       <div className="toolbar">
         <div className="kind-tabs">
           <button className={cat === 'all' ? 'on' : ''} onClick={() => setCat('all')}>Бүгд</button>
@@ -73,7 +73,7 @@ export default function Works() {
             </button>
           ))}
         </div>
-        <input className="search" placeholder="Нэр, хичээл, оюутнаар хайх..." value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="search" placeholder="Бүтээл, хичээл, оюутнаар хайх" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {err && <p className="alert error">Алдаа: {err}</p>}
       <div className="works-grid">

@@ -38,25 +38,24 @@ export function InternshipHub() {
   }, [session])
 
   if (loading) return <div className="wrap page"><p className="muted">Ачаалж байна...</p></div>
-  if (!session) return <Gate title="Дадлага" text="Дадлагын мэдээлэл зөвхөн нэвтэрсэн оюутан, багш нарт харагдана." />
+  if (!session) return <Gate title="Дадлага" text="Дадлагын мэдээллийг нэвтэрсэн оюутан, багш үзэх боломжтой." />
 
   return (
     <div className="wrap page">
       <h1>Дадлага</h1>
       <p className="lead">
-        Тэнхимийн дадлагын бүх үйл явц энэ сайтаар дамжин явагдана: бүртгэл, байгууллага, удирдагч багшийн
-        хуваарилалт, явцын хяналт, тайлан, дүгнэлт.
+        Дадлагын бүртгэл, байгууллага болон удирдагч багшийн томилгоо, явцын хяналт, тайлан, дүгнэлт бүгд
+        энэ сайтаар явагдана.
       </p>
       <div className="kind-grid">
         {Object.entries(KINDS).map(([k, v]) => {
           const p = activePeriod(periods, k)
           return (
             <a key={k} href={'#/internship/' + k} className="card kind-card">
-              <span className="kind-icon">{v.icon}</span>
               <h2 className="mt0">{v.title}</h2>
               <p className="muted">{v.desc}</p>
-              <p>{p ? <span className="tag green">● Бүртгэл нээлттэй · {fmtDate(p.ends_on)} хүртэл</span> : <span className="tag red">Бүртгэл хаалттай</span>}</p>
-              <span className="kind-go">Удирдамж, бүртгэл →</span>
+              <p>{p ? <span className="tag green">Бүртгэл нээлттэй: {fmtDate(p.ends_on)} хүртэл</span> : <span className="tag red">Бүртгэл хаалттай</span>}</p>
+              <span className="kind-go">Удирдамж үзэх, бүртгүүлэх</span>
             </a>
           )
         })}
@@ -83,20 +82,20 @@ function PeriodBanner({ kind }) {
   }, [kind])
   if (!periods) return null
   const p = activePeriod(periods, kind) || periods[0]
-  if (!p) return <p className="alert error">Энэ дадлагын бүртгэл одоогоор зарлагдаагүй байна.</p>
+  if (!p) return <p className="alert error">Энэ дадлагын бүртгэл хараахан зарлагдаагүй байна.</p>
   const open = activePeriod(periods, kind)?.id === p.id
   return (
     <section className={'card period' + (open ? ' open' : '')}>
       <div className="period-head">
         <div>
-          <p className="eyebrow">{open ? '● Бүртгэл нээлттэй' : 'Бүртгэл хаагдсан'}</p>
+          <p className="eyebrow">{open ? 'Бүртгэл явагдаж байна' : 'Бүртгэл хаагдсан'}</p>
           <h2 className="mt0">{p.title}</h2>
           <p className="muted small">{fmtDate(p.starts_on)} — {fmtDate(p.ends_on)}</p>
         </div>
       </div>
       {p.guideline && (
         <details open className="guideline">
-          <summary>📋 Дадлагын удирдамж</summary>
+          <summary>Дадлагын удирдамж</summary>
           <p className="news-body">{p.guideline}</p>
         </details>
       )}
@@ -109,7 +108,7 @@ function KindTabs({ kind }) {
     <div className="kind-tabs">
       {Object.entries(KINDS).map(([k, v]) => (
         <a key={k} href={'#/internship/' + k} className={k === kind ? 'on' : ''}>
-          {v.icon} {v.title}
+          {v.title}
         </a>
       ))}
     </div>
@@ -122,12 +121,12 @@ export default function Internship({ kind }) {
 
   if (loading) return <div className="wrap page"><p className="muted">Ачаалж байна...</p></div>
 
-  if (!session) return <Gate title={meta.title} text="Энэ хэсэг зөвхөн нэвтэрсэн оюутан, багш, тэнхимийн ажилтанд харагдана." />
+  if (!session) return <Gate title={meta.title} text="Энэ хэсгийг нэвтэрсэн оюутан, багш, тэнхимийн ажилтан үзэх боломжтой." />
 
   if (!profile) {
     return (
       <div className="wrap page">
-        <p className="alert error">Профайл олдсонгүй. Supabase дээр ismd_roles.sql ажилласан эсэхийг шалгана уу.</p>
+        <p className="alert error">Таны профайл олдсонгүй. Тэнхимийн админтай холбогдоно уу.</p>
       </div>
     )
   }
@@ -180,8 +179,8 @@ function StudentView({ userId, kind }) {
     <>
       <p className="lead">
         {app
-          ? 'Таны дадлагын явц. Алхам бүрийн төлөв тэнхим, удирдагч багшийн шийдвэрээр шинэчлэгдэнэ.'
-          : KINDS[kind].desc + ' Бүртгүүлэхийн тулд байгууллагаа сонгоод өргөдлөө илгээнэ үү.'}
+          ? 'Таны дадлагын явц. Тэнхим болон удирдагч багш шийдвэр гаргах бүрт төлөв шинэчлэгдэнэ.'
+          : KINDS[kind].desc + ' Бүртгүүлэхдээ байгууллагаа сонгоод өргөдлөө илгээнэ үү.'}
       </p>
 
       {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
@@ -196,7 +195,7 @@ function StudentView({ userId, kind }) {
           </section>
           <OrgList orgs={orgs} />
           {open === false ? (
-            <p className="alert error">Бүртгэл хаалттай байна. Тэнхим бүртгэл зарлахад өргөдөл илгээх боломжтой болно.</p>
+            <p className="alert error">Бүртгэл одоогоор хаалттай байна. Тэнхим бүртгэл зарласны дараа өргөдөл илгээх боломжтой.</p>
           ) : (
             <ApplyForm userId={userId} kind={kind} orgs={orgs} onDone={load} />
           )}
@@ -219,10 +218,10 @@ function OrgList({ orgs, title = 'Дадлагын байгууллагууд' }
             </div>
             {o.field && <p className="role">{o.field}</p>}
             {o.description && <p className="muted small">{o.description}</p>}
-            {o.contact && <p className="small">📧 {o.contact}</p>}
+            {o.contact && <p className="small">{o.contact}</p>}
           </div>
         ))}
-        {orgs.length === 0 && <p className="muted">Одоогоор байгууллага нэмэгдээгүй байна.</p>}
+        {orgs.length === 0 && <p className="muted">Хамтрагч байгууллага хараахан бүртгэгдээгүй байна.</p>}
       </div>
     </>
   )
@@ -269,11 +268,11 @@ function ApplyForm({ userId, kind, orgs, onDone }) {
       </div>
       <label>Дадлага хийх байгууллага
         <select value={f.org_id} onChange={set('org_id')}>
-          <option value="">— Тэнхим хуваарилна —</option>
+          <option value="">Тэнхимээс томилуулах</option>
           {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
         </select>
       </label>
-      <label>Яагаад энэ байгууллагыг сонгосон бэ? (заавал биш)
+      <label>Энэ байгууллагыг сонгосон шалтгаан (заавал биш)
         <textarea rows="3" value={f.motivation} onChange={set('motivation')} />
       </label>
       <button disabled={busy}>{busy ? 'Илгээж байна...' : 'Өргөдөл илгээх'}</button>
@@ -292,8 +291,8 @@ function MyProgress({ app, kind, onChange }) {
     e.preventDefault()
     const { data, error } = await supabase.rpc('submit_report', { p_kind: kind, p_url: url.trim() })
     if (error) return setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
-    if (!data) return setMsg({ type: 'error', text: 'Тайлан илгээгдсэнгүй. Линк https://-ээр эхэлсэн эсэхийг шалгана уу.' })
-    setMsg({ type: 'ok', text: 'Тайлан амжилттай илгээгдлээ!' })
+    if (!data) return setMsg({ type: 'error', text: 'Тайлан илгээгдсэнгүй. Линк https:// гэж эхэлж байгаа эсэхийг шалгана уу.' })
+    setMsg({ type: 'ok', text: 'Тайлан амжилттай илгээгдлээ.' })
     onChange()
   }
 
@@ -302,7 +301,7 @@ function MyProgress({ app, kind, onChange }) {
       <section className="card">
         <h2 className="mt0">Явц <StatusTag status={app.status} /></h2>
         {app.status === 'rejected' ? (
-          <p className="alert error">Өргөдөл татгалзсан байна. Тэнхимтэй холбогдоно уу.</p>
+          <p className="alert error">Таны өргөдлийг хүлээн аваагүй байна. Дэлгэрэнгүйг тэнхимээс лавлана уу.</p>
         ) : (
           <Timeline current={stepOf(app.status)} />
         )}
@@ -311,13 +310,13 @@ function MyProgress({ app, kind, onChange }) {
       <section className="card form">
         <h2 className="mt0">Дэлгэрэнгүй</h2>
         <dl className="info">
-          <dt>Байгууллага</dt><dd>{app.internship_orgs?.name || 'Хуваарилагдаагүй'}</dd>
+          <dt>Байгууллага</dt><dd>{app.internship_orgs?.name || 'Томилогдоогүй'}</dd>
           <dt>Удирдагч багш</dt><dd>{app.teacher?.full_name || app.teacher?.email || 'Томилогдоогүй'}</dd>
-          <dt>Илгээсэн огноо</dt><dd>{new Date(app.created_at).toLocaleDateString('mn-MN')}</dd>
+          <dt>Илгээсэн огноо</dt><dd>{fmtDate(app.created_at)}</dd>
           {app.score != null && (<><dt>Үнэлгээ</dt><dd><b>{app.score}/100</b></dd></>)}
         </dl>
-        {app.teacher_comment && <p className="note">💬 {app.teacher_comment}</p>}
-        {report && <p className="small">Илгээсэн тайлан: <a href={report} target="_blank" rel="noreferrer">нээх ↗</a></p>}
+        {app.teacher_comment && <p className="note">{app.teacher_comment}</p>}
+        {report && <p className="small">Илгээсэн тайлан: <a href={report} target="_blank" rel="noreferrer">нээх</a></p>}
 
         {canReport && (
           <form onSubmit={sendReport}>
@@ -327,7 +326,7 @@ function MyProgress({ app, kind, onChange }) {
             <button>{app.report_url ? 'Тайлан шинэчлэх' : 'Тайлан илгээх'}</button>
           </form>
         )}
-        {app.status === 'pending' && <p className="muted small">Тэнхим таны өргөдлийг хянаж байна.</p>}
+        {app.status === 'pending' && <p className="muted small">Таны өргөдлийг тэнхим хянаж байна.</p>}
         {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
       </section>
     </div>
@@ -360,7 +359,7 @@ function TeacherView({ kind }) {
     const { error } = await supabase.from('internship_applications').update(patch).eq('id', id)
     if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
     else {
-      setMsg({ type: 'ok', text: 'Хадгаллаа ✅' })
+      setMsg({ type: 'ok', text: 'Хадгалагдлаа.' })
       load()
     }
   }
@@ -369,7 +368,7 @@ function TeacherView({ kind }) {
 
   return (
     <>
-      <p className="lead">Танд удирдагчаар хуваарилагдсан оюутнууд. Тайланг шалгаад оноо, сэтгэгдэл өгнө үү.</p>
+      <p className="lead">Таныг удирдагчаар томилсон оюутнууд. Тайланг нь шалгаад оноо, зөвлөмжөө үлдээнэ үү.</p>
       <div className="stats inline">
         <div className="stat"><span>{rows.length}</span>нийт оюутан</div>
         <div className="stat"><span>{waiting}</span>тайлан хүлээж буй</div>
@@ -380,12 +379,12 @@ function TeacherView({ kind }) {
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Оюутан</th><th>Байгууллага</th><th>Төлөв</th><th>Тайлан</th><th>Дүгнэлт</th></tr>
+            <tr><th>Оюутан</th><th>Байгууллага</th><th>Төлөв</th><th>Тайлан</th><th>Үнэлгээ</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => <TeacherRow key={r.id} r={r} onSave={save} />)}
             {rows.length === 0 && (
-              <tr><td colSpan="5" className="muted">Танд одоогоор оюутан хуваарилагдаагүй байна.</td></tr>
+              <tr><td colSpan="5" className="muted">Танд одоогоор оюутан томилогдоогүй байна.</td></tr>
             )}
           </tbody>
         </table>
@@ -413,10 +412,10 @@ function TeacherRow({ r, onSave }) {
           {options.map((k) => <option key={k} value={k}>{STATUS[k].label}</option>)}
         </select>
       </td>
-      <td>{report ? <a href={report} target="_blank" rel="noreferrer">Нээх ↗</a> : <span className="muted">—</span>}</td>
+      <td>{report ? <a href={report} target="_blank" rel="noreferrer">Нээх</a> : <span className="muted">—</span>}</td>
       <td className="eval">
         <input type="number" min="0" max="100" value={score} onChange={(e) => setScore(e.target.value)} placeholder="Оноо /100" />
-        <textarea rows="2" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Сэтгэгдэл" />
+        <textarea rows="2" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Зөвлөмж" />
         <button
           className="small"
           onClick={() => onSave(r.id, { teacher_comment: comment.trim() || null, score: score === '' ? null : Number(score) })}
@@ -445,14 +444,14 @@ function AdminSummary({ kind }) {
 
   return (
     <>
-      <p className="lead">Нийт явцын тойм. Өргөдөл баталгаажуулах, байгууллага, удирдагч багш хуваарилахыг Админ самбараас хийнэ.</p>
+      <p className="lead">Дадлагын нийт явцын тойм. Өргөдөл баталгаажуулах, байгууллага болон удирдагч багш томилох ажлыг Админ самбараас хийнэ.</p>
       <div className="stats inline">
         <div className="stat"><span>{rows.length}</span>нийт өргөдөл</div>
         <div className="stat"><span>{count('pending')}</span>хүлээгдэж буй</div>
         <div className="stat"><span>{count('approved') + count('in_progress')}</span>дадлага хийж буй</div>
         <div className="stat"><span>{count('completed')}</span>дүгнэгдсэн</div>
       </div>
-      <a href="#/admin" className="btn">Админ самбар руу →</a>
+      <a href="#/admin" className="btn">Админ самбар руу орох</a>
     </>
   )
 }

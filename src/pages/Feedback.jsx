@@ -43,7 +43,7 @@ export default function Feedback() {
       <div className="page-head">
         <div>
           <h1 className="mt0">Санал зөвлөмж</h1>
-          <p className="lead">Суралцаж буй болон төгсөгч оюутнууд туршлагаа хуваалцах орон зай.</p>
+          <p className="lead">Суралцаж буй болон төгссөн оюутнууд туршлага, зөвлөгөөгөө бие биетэйгээ хуваалцана.</p>
         </div>
         {role === 'student' && !writing && <button onClick={() => setWriting(true)}>+ Туршлага хуваалцах</button>}
       </div>
@@ -60,7 +60,7 @@ export default function Feedback() {
 
       <div className="toolbar">
         <div className="kind-tabs">
-          {[['all', 'Бүгд'], ['student', '🎒 Суралцаж буй'], ['alumni', '🎓 Төгсөгч']].map(([k, v]) => (
+          {[['all', 'Бүгд'], ['student', 'Суралцаж буй'], ['alumni', 'Төгсөгчид']].map(([k, v]) => (
             <button key={k} className={who === k ? 'on' : ''} onClick={() => setWho(k)}>{v}</button>
           ))}
         </div>
@@ -79,7 +79,7 @@ export default function Feedback() {
               <div>
                 <strong>{x.author_name || 'Оюутан'}</strong>
                 <div className="muted small">
-                  {x.is_alumni ? '🎓 Төгсөгч' : '🎒 Суралцаж буй'} · {fmtDate(x.created_at)}
+                  {x.is_alumni ? 'Төгсөгч' : 'Суралцаж буй'} · {fmtDate(x.created_at)}
                 </div>
               </div>
               {x.topic && <span className="tag blue exp-topic">{x.topic}</span>}
@@ -92,7 +92,7 @@ export default function Feedback() {
           </article>
         ))}
       </div>
-      {shown.length === 0 && <p className="muted">Одоогоор хуваалцсан туршлага алга.</p>}
+      {shown.length === 0 && <p className="muted">Хуваалцсан туршлага хараахан алга.</p>}
     </div>
   )
 }
@@ -129,7 +129,7 @@ function ExpForm({ onDone, onCancel }) {
         </label>
       </div>
       <label>Туршлага, зөвлөмж<textarea required rows="5" value={f.body} onChange={set('body')} /></label>
-      <label className="check"><input type="checkbox" checked={f.is_alumni} onChange={set('is_alumni')} /> Би төгсөгч</label>
+      <label className="check"><input type="checkbox" checked={f.is_alumni} onChange={set('is_alumni')} /> Би төгссөн</label>
       <div className="actions">
         <button disabled={busy}>Нийтлэх</button>
         <button type="button" className="btn-ghost" onClick={onCancel}>Болих</button>

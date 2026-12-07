@@ -32,8 +32,8 @@ const INTERNSHIP_MENU = {
   label: 'Дадлага',
   base: '/internship',
   items: [
-    ['/internship', '🤝 Хамтрагч байгууллага'],
-    ...Object.entries(KINDS).map(([k, v]) => ['/internship/' + k, v.icon + ' ' + v.title]),
+    ['/internship', 'Хамтрагч байгууллагууд'],
+    ...Object.entries(KINDS).map(([k, v]) => ['/internship/' + k, v.title]),
   ],
 }
 
@@ -48,7 +48,7 @@ function navFor(role) {
     case 'student':
       return [
         home, staff, news, INTERNSHIP_MENU,
-        { label: 'Бүтээл', base: '/works', items: [['/works', '🎨 Оюутны бүтээлүүд'], ['/works/mine', '📁 Миний бүтээлүүд']] },
+        { label: 'Бүтээл', base: '/works', items: [['/works', 'Оюутны бүтээлүүд'], ['/works/mine', 'Миний бүтээлүүд']] },
         feedback,
       ]
     case 'teacher':
@@ -96,7 +96,7 @@ export default function App() {
               <small>{DEPT.school}</small>
             </span>
           </a>
-          <button className="menu-btn" onClick={() => setOpen(!open)} aria-label="Цэс">{open ? '✕' : '☰'}</button>
+          <button className={'menu-btn' + (open ? ' open' : '')} onClick={() => setOpen(!open)} aria-label="Цэс"><span /><span /><span /></button>
           <nav className={open ? 'nav open' : 'nav'}>
             {nav.map((item) =>
               Array.isArray(item) ? (
@@ -110,7 +110,7 @@ export default function App() {
                     className={'drop-btn' + (route.startsWith(item.base) ? ' active' : '')}
                     onClick={close}
                   >
-                    {item.label} <span className="caret">▾</span>
+                    {item.label} <span className="caret" />
                   </a>
                   <div className="menu">
                     {item.items.map(([href, label]) => (
@@ -150,7 +150,7 @@ export default function App() {
           </div>
           <div className="footer-links">
             {LINKS.map(([label, url]) => (
-              <a key={url} href={url} target="_blank" rel="noreferrer">{label} ↗</a>
+              <a key={url} href={url} target="_blank" rel="noreferrer">{label}</a>
             ))}
           </div>
         </div>

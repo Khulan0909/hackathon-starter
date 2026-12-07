@@ -35,10 +35,10 @@ export default function Portfolio({ userId }) {
           <p className="muted">{rows.length} бүтээл · {Object.keys(folders).length} хавтас</p>
         </div>
       </div>
-      {rows.length === 0 && <p className="muted">Нийтэд нээлттэй бүтээл алга.</p>}
+      {rows.length === 0 && <p className="muted">Нийтэд харагдах бүтээл алга байна.</p>}
       {Object.entries(folders).map(([folder, items]) => (
         <section key={folder}>
-          <h2>📁 {folder}</h2>
+          <h2>{folder}</h2>
           <div className="works-grid">
             {items.map((w) => <WorkCard key={w.id} w={w} cat={byId[w.category_id]} showAuthor={false} />)}
           </div>

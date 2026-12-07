@@ -8,7 +8,7 @@ export default function Home() {
         <div className="dots" aria-hidden="true" />
         <div className="wrap hero-inner">
           <a href="#/staff" className="hero-badge">
-            СЭЗИС · {DEPT.short} тэнхим <span aria-hidden="true">→</span>
+            Санхүү, эдийн засгийн их сургууль
           </a>
           <h1>{DEPT.name}</h1>
           <p className="hero-lead">{DEPT.mission}</p>
@@ -21,10 +21,10 @@ export default function Home() {
 
       <section className="wrap page">
         <div className="stats hero-stats">
-          <div className="stat"><span>2005</span>оноос хойш</div>
-          <div className="stat"><span>5 жил</span>магадлан итгэмжлэл</div>
-          <div className="stat"><span>3</span>гадаад түнш их сургууль</div>
-          <div className="stat"><span>{COURSES.length}+</span>мэргэжлийн хичээл</div>
+          <div className="stat"><span>2005</span>онд хөтөлбөр эхэлсэн</div>
+          <div className="stat"><span>5 жил</span>хугацаатай магадлан итгэмжлэлтэй</div>
+          <div className="stat"><span>3</span>гадаадын хамтрагч их сургууль</div>
+          <div className="stat"><span>{COURSES.length}</span>мэргэжлийн хичээл</div>
         </div>
 
         <h2>Түүхэн замнал</h2>

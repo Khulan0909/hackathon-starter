@@ -15,7 +15,7 @@ export default function Login() {
     if (mode === 'login') {
       const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password })
       setBusy(false)
-      if (error) return setMsg({ type: 'error', text: 'Нэвтрэх боломжгүй: имэйл эсвэл нууц үг буруу байна.' })
+      if (error) return setMsg({ type: 'error', text: 'Имэйл эсвэл нууц үг буруу байна.' })
       window.location.hash = '#/internship'
     } else {
       const { data, error } = await supabase.auth.signUp({
@@ -26,7 +26,7 @@ export default function Login() {
       setBusy(false)
       if (error) return setMsg({ type: 'error', text: 'Бүртгүүлэх боломжгүй: ' + error.message })
       if (!data.session) {
-        return setMsg({ type: 'ok', text: 'Бүртгэл үүслээ. Имэйл рүү ирсэн линкээр баталгаажуулаад нэвтэрнэ үү.' })
+        return setMsg({ type: 'ok', text: 'Бүртгэл үүслээ. Имэйлд ирсэн холбоосоор баталгаажуулаад нэвтэрнэ үү.' })
       }
       window.location.hash = '#/internship'
     }
@@ -43,7 +43,7 @@ export default function Login() {
         {mode === 'signup' && (
           <>
             <label>Овог нэр<input required value={f.full_name} onChange={set('full_name')} placeholder="Б.Болд" /></label>
-            <label>Оюутны код (багш бол хоосон үлдээнэ)
+            <label>Оюутны код (багш бол бөглөхгүй)
               <input value={f.student_code} onChange={set('student_code')} placeholder="B23FA0000" />
             </label>
           </>

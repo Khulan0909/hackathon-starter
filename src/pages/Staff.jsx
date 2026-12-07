@@ -1,23 +1,29 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient.js'
-import { Avatar } from '../components/StaffForm.jsx'
+import { initials } from '../components/StaffForm.jsx'
 
-function PersonCard({ s, leader }) {
+function TeacherCard({ s }) {
   return (
-    <div className={'card person' + (leader ? ' leader' : '')}>
-      <Avatar person={s} big={leader} />
-      <div>
+    <article className="card teacher">
+      <div className="teacher-photo">
+        {s.photo_url ? (
+          <img src={s.photo_url} alt={s.full_name} loading="lazy" />
+        ) : (
+          <span className="teacher-initials">{initials(s.full_name)}</span>
+        )}
+      </div>
+      <div className="teacher-body">
         <h3>{s.full_name}</h3>
         <p className="role">{s.position}</p>
         {s.degree && <p className="small degree">{s.degree}</p>}
         {s.bio && <p className="small bio">{s.bio}</p>}
-        {s.courses && <p className="muted small">📚 {s.courses}</p>}
-        <div className="contact small">
-          {s.email && <a href={'mailto:' + s.email}>✉ {s.email}</a>}
-          {s.room && <span>🚪 {s.room} тоот</span>}
-        </div>
+        <dl className="teacher-info small">
+          {s.courses && (<><dt>Хичээл</dt><dd>{s.courses}</dd></>)}
+          {s.email && (<><dt>Имэйл</dt><dd><a href={'mailto:' + s.email}>{s.email}</a></dd></>)}
+          {s.room && (<><dt>Өрөө</dt><dd>{s.room}</dd></>)}
+        </dl>
       </div>
-    </div>
+    </article>
   )
 }
 
@@ -40,33 +46,16 @@ export default function Staff() {
       })
   }, [])
 
-  const leaders = staff.filter((s) => s.is_leader)
-  const teachers = staff.filter((s) => !s.is_leader)
-
   return (
     <div className="wrap page">
-      <h1>Удирдлага, багш нар</h1>
-      <p className="lead">Мэдээллийн системийн менежментийн тэнхимийн хамт олон.</p>
+      <h1>Багш нар</h1>
+      <p className="lead">Мэдээллийн системийн менежментийн тэнхимийн багш нар.</p>
       {loading && <p className="muted">Ачаалж байна...</p>}
-      {err && <p className="alert error">Алдаа: {err}</p>}
-
-      {leaders.length > 0 && (
-        <>
-          <h2>Тэнхимийн удирдлага</h2>
-          <div className="grid grid-leaders">{leaders.map((s) => <PersonCard key={s.id} s={s} leader />)}</div>
-        </>
-      )}
-
-      {teachers.length > 0 && (
-        <>
-          <h2>Багш нар</h2>
-          <div className="grid grid-3">{teachers.map((s) => <PersonCard key={s.id} s={s} />)}</div>
-        </>
-      )}
-
-      <p className="source">
-        Эх сурвалж: infosys.ufe.edu.mn (багш нарын мэдээлэл), online.ufe.edu.mn (хичээлүүд). Зураг, дэлгэрэнгүй мэдээллийг багш өөрөө эсвэл тэнхимийн админ оруулна.
-      </p>
+      {err && <p className="alert error">Мэдээлэл ачаалж чадсангүй: {err}</p>}
+      <div className="teachers-grid">
+        {staff.map((s) => <TeacherCard key={s.id} s={s} />)}
+      </div>
+      <p className="source">Мэдээллийн эх сурвалж: infosys.ufe.edu.mn, online.ufe.edu.mn</p>
     </div>
   )
 }
