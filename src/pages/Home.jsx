@@ -1,26 +1,42 @@
-import { DEPT, TIMELINE, PROGRAMS, COURSES } from '../data.js'
+import { useRef, useState } from 'react'
+import { TIMELINE, PROGRAMS, COURSES } from '../data.js'
+
+function IntroVideo() {
+  const ref = useRef(null)
+  const [muted, setMuted] = useState(true)
+
+  function toggleSound() {
+    const v = ref.current
+    if (!v) return
+    v.muted = !v.muted
+    if (!v.muted) v.play()
+    setMuted(v.muted)
+  }
+
+  return (
+    <section className="intro-video">
+      <video
+        ref={ref}
+        src="/ismd-intro.mp4"
+        poster="/ismd-intro-poster.jpg"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+      />
+      <button className="sound-btn" onClick={toggleSound}>{muted ? 'Дуу асаах' : 'Дуу хаах'}</button>
+    </section>
+  )
+}
 
 export default function Home() {
   return (
     <>
-      <section className="hero">
-        <div className="blobs" aria-hidden="true"><span /><span /><span /></div>
-        <div className="dots" aria-hidden="true" />
-        <div className="wrap hero-inner">
-          <a href="#/staff" className="hero-badge">
-            Санхүү, эдийн засгийн их сургууль
-          </a>
-          <h1>{DEPT.name}</h1>
-          <p className="hero-lead">{DEPT.mission}</p>
-          <div className="hero-actions">
-            <a href="#/staff" className="btn btn-lg">Багш нартай танилцах</a>
-            <a href="#/works" className="btn btn-ghost btn-lg">Оюутны бүтээлүүд</a>
-          </div>
-        </div>
-      </section>
+      <IntroVideo />
 
       <section className="wrap page">
-        <div className="stats hero-stats">
+        <div className="stats">
           <div className="stat"><span>2005</span>онд хөтөлбөр эхэлсэн</div>
           <div className="stat"><span>5 жил</span>хугацаатай магадлан итгэмжлэлтэй</div>
           <div className="stat"><span>3</span>гадаадын хамтрагч их сургууль</div>
