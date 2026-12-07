@@ -15,10 +15,9 @@ function TeacherCard({ s }) {
       <div className="teacher-body">
         <h3>{s.full_name}</h3>
         <p className="role">{s.position}</p>
-        {s.degree && <p className="small degree">{s.degree}</p>}
         {s.bio && <p className="small bio">{s.bio}</p>}
         <dl className="teacher-info small">
-          {s.courses && (<><dt>Хичээл</dt><dd>{s.courses}</dd></>)}
+          {s.degree && (<><dt>Зэрэг</dt><dd>{s.degree}</dd></>)}
           {s.email && (<><dt>Имэйл</dt><dd><a href={'mailto:' + s.email}>{s.email}</a></dd></>)}
           {s.room && (<><dt>Өрөө</dt><dd>{s.room}</dd></>)}
         </dl>

@@ -87,7 +87,7 @@ export default function Home() {
           <p className="hero-lead reveal pop" style={{ transitionDelay: '.55s' }}>{DEPT.mission}</p>
           <div className="hero-actions reveal pop" style={{ transitionDelay: '.7s' }}>
             <a href="#/staff" className="btn btn-lg">Багш нартай танилцах</a>
-            <a href="#/internship" className="btn btn-ghost btn-lg">Дадлагын мэдээлэл</a>
+            <a href="#/works" className="btn btn-ghost btn-lg">Оюутны бүтээл</a>
           </div>
         </div>
       </section>
@@ -117,13 +117,6 @@ export default function Home() {
               <h3>{p.title}</h3>
               <p className="muted">{p.text}</p>
             </div>
-          ))}
-        </div>
-
-        <h2 className="reveal">Мэргэжлийн хичээлүүд</h2>
-        <div className="chips reveal">
-          {COURSES.map(([code, name]) => (
-            <span className="chip" key={code}><b>{code}</b> {name}</span>
           ))}
         </div>
       </section>
