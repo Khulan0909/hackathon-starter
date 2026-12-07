@@ -4,7 +4,7 @@ import { useAuth, ROLES } from '../auth.jsx'
 import { STATUS, KINDS, safeUrl } from '../constants.js'
 import StaffForm, { Avatar } from '../components/StaffForm.jsx'
 import { OrgLogo } from './Internship.jsx'
-import { uploadFile } from '../lib.jsx'
+import { uploadFile, fmtDate } from '../lib.jsx'
 
 export default function Admin() {
   const { session, role, loading } = useAuth()
@@ -25,7 +25,7 @@ export default function Admin() {
 
   const tabs = [
     ['stats', 'Статистик'],
-    ['apps', 'Дадлагын хүсэлт'],
+    ['apps', 'Дадлагын бүртгэл'],
     ['periods', 'Бүртгэл зарлах'],
     ['orgs', 'Хамтрагч байгууллагууд'],
     ['cats', 'Ангилал'],
@@ -57,28 +57,18 @@ export default function Admin() {
 function Applications() {
   const [rows, setRows] = useState([])
   const [orgs, setOrgs] = useState([])
-  const [teachers, setTeachers] = useState([])
-  const [filter, setFilter] = useState('all')
   const [kind, setKind] = useState('all')
-  const [orgF, setOrgF] = useState('all')
-  const [periodF, setPeriodF] = useState('all')
-  const [periods, setPeriods] = useState([])
+  const [q, setQ] = useState('')
   const [msg, setMsg] = useState(null)
 
   async function load() {
-    supabase.from('internship_periods').select('id, title, kind').order('starts_on', { ascending: false }).then(({ data }) => setPeriods(data || []))
-    const [a, o, t] = await Promise.all([
-      supabase
-        .from('internship_applications')
-        .select('*, student:profiles!student_id(full_name, student_code, email)')
-        .order('created_at', { ascending: false }),
+    const [a, o] = await Promise.all([
+      supabase.from('internship_applications').select('*').order('created_at', { ascending: false }),
       supabase.from('internship_orgs').select('id, name').order('name'),
-      supabase.from('profiles').select('id, full_name, email').eq('role', 'teacher').order('full_name'),
     ])
     if (a.error) setMsg({ type: 'error', text: 'Алдаа: ' + a.error.message })
     else setRows(a.data)
     if (!o.error) setOrgs(o.data)
-    if (!t.error) setTeachers(t.data)
   }
 
   useEffect(() => {
@@ -88,104 +78,65 @@ function Applications() {
   async function save(id, patch) {
     const { error } = await supabase.from('internship_applications').update(patch).eq('id', id)
     if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
-    else {
-      setMsg({ type: 'ok', text: 'Хадгаллаа.' })
-      load()
-    }
+    else load()
+  }
+  async function remove(r) {
+    if (!window.confirm(`${r.full_name || 'Энэ оюутны'} бүртгэлийг устгах уу?`)) return
+    const { error } = await supabase.from('internship_applications').delete().eq('id', r.id)
+    if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    else load()
   }
 
-  const byKind = rows
+  const term = q.trim().toLowerCase()
+  const shown = rows
     .filter((r) => kind === 'all' || r.kind === kind)
-    .filter((r) => orgF === 'all' || String(r.org_id ?? 'none') === orgF)
-    .filter((r) => periodF === 'all' || String(r.period_id ?? 'none') === periodF)
-  const count = (k) => byKind.filter((r) => r.status === k).length
-  const shown = filter === 'all' ? byKind : byKind.filter((r) => r.status === filter)
+    .filter((r) => !term || [r.full_name, r.student_code, r.phone].some((v) => v && v.toLowerCase().includes(term)))
 
   return (
     <>
-      <div className="kind-tabs">
-        <button className={kind === 'all' ? 'on' : ''} onClick={() => setKind('all')}>Бүх дадлага</button>
-        {Object.entries(KINDS).map(([k, v]) => (
-          <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
-            {v.title} <b>{rows.filter((r) => r.kind === k).length}</b>
-          </button>
-        ))}
-      </div>
       <div className="toolbar">
-        <select className="search" value={periodF} onChange={(e) => setPeriodF(e.target.value)}>
-          <option value="all">Бүх бүртгэл</option>
-          {periods.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-          <option value="none">Бүртгэлд хамааралгүй</option>
-        </select>
-        <select className="search" value={orgF} onChange={(e) => setOrgF(e.target.value)}>
-          <option value="all">Бүх байгууллага</option>
-          {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-          <option value="none">Байгууллага томилоогүй</option>
-        </select>
+        <div className="kind-tabs">
+          <button className={kind === 'all' ? 'on' : ''} onClick={() => setKind('all')}>Бүгд <b>{rows.length}</b></button>
+          {Object.entries(KINDS).map(([k, v]) => (
+            <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
+              {v.title} <b>{rows.filter((r) => r.kind === k).length}</b>
+            </button>
+          ))}
+        </div>
+        <input className="search" placeholder="Нэр, код, утсаар хайх" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      <div className="filters">
-        <button className={filter === 'all' ? 'pill active' : 'pill'} onClick={() => setFilter('all')}>
-          Бүгд <b>{byKind.length}</b>
-        </button>
-        {Object.entries(STATUS).map(([k, v]) => (
-          <button key={k} className={filter === k ? 'pill active' : 'pill'} onClick={() => setFilter(k)}>
-            {v.label} <b>{count(k)}</b>
-          </button>
-        ))}
-      </div>
-      {teachers.length === 0 && (
-        <p className="alert error">Багшийн эрхтэй хэрэглэгч алга байна. "Хэрэглэгчийн эрх" табаас багш томилно уу.</p>
-      )}
       {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Оюутан</th><th>Байгууллага</th><th>Удирдагч багш</th><th>Төлөв</th><th>Тайлан / дүгнэлт</th></tr>
+            <tr><th>Оюутан</th><th>Утас</th><th>Курс</th><th>Дадлага</th><th>Байгууллага</th><th>Дүн</th><th>Огноо</th><th></th></tr>
           </thead>
           <tbody>
-            {shown.map((r) => {
-              const report = safeUrl(r.report_url)
-              return (
-                <tr key={r.id}>
-                  <td>
-                    <strong>{r.full_name || r.student?.full_name || '—'}</strong>{' '}
-                    <span className={'kind-tag ' + r.kind}>{KINDS[r.kind]?.short}</span>
-                    <div className="muted small">{r.student_code || r.student?.student_code} · {r.course_year}-р курс</div>
-                    <div className="muted small">{r.student?.email}{r.phone ? ' · ' + r.phone : ''}</div>
-                    {r.motivation && (
-                      <details className="small"><summary>Сэдэл</summary>{r.motivation}</details>
-                    )}
-                  </td>
-                  <td>
-                    {r.kind === 'intro' ? (
-                      <span className="muted">Сургууль дээр</span>
-                    ) : (
-                      <select value={r.org_id ?? ''} onChange={(e) => save(r.id, { org_id: e.target.value ? Number(e.target.value) : null })}>
-                        <option value="">Сонгоогүй</option>
-                        {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                      </select>
-                    )}
-                  </td>
-                  <td>
-                    <select value={r.teacher_id ?? ''} onChange={(e) => save(r.id, { teacher_id: e.target.value || null })}>
+            {shown.map((r) => (
+              <tr key={r.id}>
+                <td>
+                  <strong>{r.full_name || '—'}</strong>
+                  <div className="muted small">{r.student_code}</div>
+                </td>
+                <td>{r.phone || <span className="muted">—</span>}</td>
+                <td>{r.course_year}-р курс</td>
+                <td><span className={'kind-tag ' + r.kind}>{KINDS[r.kind]?.short}</span></td>
+                <td>
+                  {r.kind === 'intro' ? (
+                    <span className="muted">Сургууль дээр</span>
+                  ) : (
+                    <select value={r.org_id ?? ''} onChange={(e) => save(r.id, { org_id: e.target.value ? Number(e.target.value) : null })}>
                       <option value="">Томилоогүй</option>
-                      {teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name || t.email}</option>)}
+                      {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                     </select>
-                  </td>
-                  <td>
-                    <select value={r.status} onChange={(e) => save(r.id, { status: e.target.value })}>
-                      {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                    </select>
-                  </td>
-                  <td className="small">
-                    {report ? <a href={report} target="_blank" rel="noreferrer">Тайлан</a> : <span className="muted">Тайлангүй</span>}
-                    {r.score != null && <div>Оноо: <b>{r.score}</b></div>}
-                    {r.teacher_comment && <div className="muted">{r.teacher_comment}</div>}
-                  </td>
-                </tr>
-              )
-            })}
-            {shown.length === 0 && <tr><td colSpan="5" className="muted">Өргөдөл алга.</td></tr>}
+                  )}
+                </td>
+                <td>{r.score != null ? <b>{r.score}</b> : <span className="muted">—</span>}</td>
+                <td className="small muted">{fmtDate(r.created_at)}</td>
+                <td><button className="danger small" onClick={() => remove(r)}>Устгах</button></td>
+              </tr>
+            ))}
+            {shown.length === 0 && <tr><td colSpan="8" className="muted">Бүртгүүлсэн оюутан алга.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -479,7 +430,7 @@ function Stats() {
   const [counts, setCounts] = useState({})
 
   useEffect(() => {
-    supabase.from('internship_applications').select('kind, status, org_id, course_year').then(({ data }) => setApps(data || []))
+    supabase.from('internship_applications').select('kind, score, org_id, course_year').then(({ data }) => setApps(data || []))
     supabase.from('internship_orgs').select('id, name').then(({ data }) => setOrgs(data || []))
     const count = (t) => supabase.from(t).select('*', { count: 'exact', head: true })
     Promise.all([count('profiles'), count('works'), count('announcements'), count('experiences')]).then(([u, w, n, e]) =>
@@ -488,38 +439,37 @@ function Stats() {
   }, [])
 
   const orgName = Object.fromEntries(orgs.map((o) => [o.id, o.name]))
-  const tally = (fn) => {
+  const tally = (list, fn) => {
     const m = {}
-    apps.forEach((a) => {
+    list.forEach((a) => {
       const k = fn(a)
       m[k] = (m[k] || 0) + 1
     })
-    return m
+    return Object.entries(m).map(([label, value]) => ({ label, value }))
   }
-  const byStatus = tally((a) => a.status)
-  const byOrg = tally((a) => (a.org_id ? orgName[a.org_id] || '—' : 'Томилоогүй'))
-  const byYear = tally((a) => (a.course_year ? a.course_year + '-р курс' : '—'))
-  const done = byStatus.completed || 0
+  const graded = apps.filter((a) => a.score != null)
+  const avg = graded.length ? Math.round(graded.reduce((t, a) => t + a.score, 0) / graded.length) : 0
+  const pro = apps.filter((a) => a.kind === 'professional')
 
   return (
     <>
       <div className="stats inline">
-        <div className="stat"><span>{apps.length}</span>дадлагын нийт хүсэлт</div>
-        <div className="stat"><span>{byStatus.pending || 0}</span>шийдвэрлэгдээгүй</div>
-        <div className="stat"><span>{apps.length ? Math.round((done / apps.length) * 100) : 0}%</span>дүгнэгдсэн</div>
+        <div className="stat"><span>{apps.length}</span>дадлагад бүртгүүлсэн</div>
+        <div className="stat"><span>{graded.length}</span>дүн орсон</div>
+        <div className="stat"><span>{avg}</span>дундаж дүн</div>
         <div className="stat"><span>{counts.users ?? '…'}</span>бүртгэлтэй хэрэглэгч</div>
       </div>
       <div className="two-col mt0">
+        <Bars title="Дадлагын төрлөөр" data={Object.entries(KINDS).map(([k, v]) => ({ label: v.title, value: apps.filter((a) => a.kind === k).length }))} />
+        <Bars title="Курсээр" data={tally(apps, (a) => (a.course_year ? a.course_year + '-р курс' : '—')).sort((a, b) => a.label.localeCompare(b.label))} />
         <Bars
-          title="Дадлагын төрлөөр"
-          data={Object.entries(KINDS).map(([k, v]) => ({ label: v.title, value: apps.filter((a) => a.kind === k).length }))}
+          title="Дүнгийн байдал"
+          data={[
+            { label: 'Дүн орсон', value: graded.length, tone: 'green' },
+            { label: 'Дүн ороогүй', value: apps.length - graded.length, tone: 'amber' },
+          ]}
         />
-        <Bars
-          title="Төлөвөөр"
-          data={Object.entries(STATUS).map(([k, v]) => ({ label: v.label, value: byStatus[k] || 0, tone: v.tone }))}
-        />
-        <Bars title="Байгууллагаар" data={Object.entries(byOrg).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value)} />
-        <Bars title="Курсээр" data={Object.entries(byYear).map(([label, value]) => ({ label, value })).sort((a, b) => a.label.localeCompare(b.label))} />
+        <Bars title="Мэргэжлийн дадлага: байгууллагаар" data={tally(pro, (a) => (a.org_id ? orgName[a.org_id] || '—' : 'Томилоогүй')).sort((a, b) => b.value - a.value)} />
       </div>
       <div className="stats inline" style={{ marginTop: 22 }}>
         <div className="stat"><span>{counts.works ?? '…'}</span>оюутны бүтээл</div>

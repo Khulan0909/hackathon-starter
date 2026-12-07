@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient.js'
 import { useAuth } from '../auth.jsx'
-import { STATUS, KINDS, stepsFor, stepOf, safeUrl } from '../constants.js'
+import { STATUS, KINDS, stepsFor, safeUrl } from '../constants.js'
 import { fmtDate } from '../lib.jsx'
 import { Gate } from './Gate.jsx'
 
@@ -150,24 +150,19 @@ const EMPTY = { full_name: '', student_code: '', phone: '', course_year: '2', or
 function StudentView({ userId, kind }) {
   const { profile } = useAuth()
   const [app, setApp] = useState(undefined)
-  const [orgs, setOrgs] = useState([])
   const [open, setOpen] = useState(null)
   const [msg, setMsg] = useState(null)
 
   async function load() {
     supabase.rpc('current_period', { p_kind: kind }).then(({ data }) => setOpen(!!data))
-    const [a, o] = await Promise.all([
-      supabase
-        .from('internship_applications')
-        .select('*, internship_orgs(name), teacher:profiles!teacher_id(full_name, email)')
-        .eq('student_id', userId)
-        .eq('kind', kind)
-        .maybeSingle(),
-      supabase.from('internship_orgs').select('*').eq('active', true).order('name'),
-    ])
-    if (a.error) setMsg({ type: 'error', text: 'Алдаа: ' + a.error.message })
-    setApp(a.data ?? null)
-    if (!o.error) setOrgs(o.data)
+    const { data, error } = await supabase
+      .from('internship_applications')
+      .select('*, internship_orgs(name)')
+      .eq('student_id', userId)
+      .eq('kind', kind)
+      .maybeSingle()
+    if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    setApp(data ?? null)
   }
 
   useEffect(() => {
@@ -178,30 +173,38 @@ function StudentView({ userId, kind }) {
 
   return (
     <>
-      <p className="lead">
-        {app
-          ? 'Таны дадлагын явц. Тэнхим болон удирдагч багш шийдвэр гаргах бүрт төлөв шинэчлэгдэнэ.'
-          : KINDS[kind].desc}
-      </p>
-
+      <p className="lead">{KINDS[kind].desc}</p>
       {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
-
       {app ? (
-        <MyProgress app={app} kind={kind} onChange={load} />
+        <Registered app={app} kind={kind} />
+      ) : open === false ? (
+        <p className="alert error">Бүртгэл одоогоор хаалттай байна. Тэнхим бүртгэл зарласны дараа бүртгүүлэх боломжтой.</p>
       ) : (
-        <>
-          <section className="card">
-            <h2 className="mt0">Дадлагын явц</h2>
-            <Timeline current={0} kind={kind} />
-          </section>
-          {open === false ? (
-            <p className="alert error">Бүртгэл одоогоор хаалттай байна. Тэнхим бүртгэл зарласны дараа бүртгүүлэх боломжтой.</p>
-          ) : (
-            <ApplyForm userId={userId} kind={kind} orgs={orgs} profile={profile} onDone={load} />
-          )}
-        </>
+        <ApplyForm userId={userId} kind={kind} profile={profile} onDone={load} />
       )}
     </>
+  )
+}
+
+function Registered({ app, kind }) {
+  return (
+    <section className="card registered">
+      <span className="tag green">Бүртгэгдсэн</span>
+      <h2>Та {KINDS[kind].title.toLowerCase()}д бүртгэгдлээ</h2>
+      <dl className="info">
+        <dt>Овог нэр</dt><dd>{app.full_name || '—'}</dd>
+        <dt>Оюутны код</dt><dd>{app.student_code || '—'}</dd>
+        <dt>Утас</dt><dd>{app.phone || '—'}</dd>
+        <dt>Курс</dt><dd>{app.course_year}-р курс</dd>
+        {kind === 'professional' && (<><dt>Байгууллага</dt><dd>{app.internship_orgs?.name || 'Тэнхим томилно'}</dd></>)}
+        <dt>Бүртгүүлсэн</dt><dd>{fmtDate(app.created_at)}</dd>
+      </dl>
+      <div className="grade-box">
+        <span>Дүн</span>
+        {app.score != null ? <b>{app.score}</b> : <em>Багш дүн оруулаагүй байна</em>}
+      </div>
+      {app.teacher_comment && <p className="note">{app.teacher_comment}</p>}
+    </section>
   )
 }
 
@@ -252,7 +255,7 @@ function OrgList({ orgs, title = 'Хамтрагч байгууллагууд' }
   )
 }
 
-function ApplyForm({ userId, kind, orgs, profile, onDone }) {
+function ApplyForm({ userId, kind, profile, onDone }) {
   const [f, setF] = useState({ ...EMPTY, full_name: profile?.full_name || '', student_code: profile?.student_code || '' })
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -303,111 +306,58 @@ function ApplyForm({ userId, kind, orgs, profile, onDone }) {
   )
 }
 
-function MyProgress({ app, kind, onChange }) {
-  const [url, setUrl] = useState(app.report_url || '')
-  const [msg, setMsg] = useState(null)
-  const canReport = ['approved', 'in_progress', 'report_submitted'].includes(app.status)
-  const report = safeUrl(app.report_url)
-
-  async function sendReport(e) {
-    e.preventDefault()
-    const { data, error } = await supabase.rpc('submit_report', { p_kind: kind, p_url: url.trim() })
-    if (error) return setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
-    if (!data) return setMsg({ type: 'error', text: 'Тайлан илгээгдсэнгүй. Линк https:// гэж эхэлж байгаа эсэхийг шалгана уу.' })
-    setMsg({ type: 'ok', text: 'Тайлан амжилттай илгээгдлээ.' })
-    onChange()
-  }
-
-  return (
-    <div className="two-col mt0">
-      <section className="card">
-        <h2 className="mt0">Явц <StatusTag status={app.status} /></h2>
-        {app.status === 'rejected' ? (
-          <p className="alert error">Таны бүртгэлийг баталгаажуулаагүй байна. Дэлгэрэнгүйг тэнхимээс лавлана уу.</p>
-        ) : (
-          <Timeline current={stepOf(app.status)} kind={kind} />
-        )}
-      </section>
-
-      <section className="card form">
-        <h2 className="mt0">Дэлгэрэнгүй</h2>
-        <dl className="info">
-          <dt>Байгууллага</dt><dd>{kind === 'intro' ? 'Сургууль дээр' : app.internship_orgs?.name || 'Тэнхим томилно'}</dd>
-          <dt>Удирдагч багш</dt><dd>{app.teacher?.full_name || app.teacher?.email || 'Томилогдоогүй'}</dd>
-          <dt>Илгээсэн огноо</dt><dd>{fmtDate(app.created_at)}</dd>
-          {app.score != null && (<><dt>Үнэлгээ</dt><dd><b>{app.score}/100</b></dd></>)}
-        </dl>
-        {app.teacher_comment && <p className="note">{app.teacher_comment}</p>}
-        {report && <p className="small">Илгээсэн тайлан: <a href={report} target="_blank" rel="noreferrer">нээх</a></p>}
-
-        {canReport && (
-          <form onSubmit={sendReport}>
-            <label>Тайлангийн линк (Google Drive, OneDrive)
-              <input required type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
-            </label>
-            <button>{app.report_url ? 'Тайлан шинэчлэх' : 'Тайлан илгээх'}</button>
-          </form>
-        )}
-        {app.status === 'pending' && <p className="muted small">Таны бүртгэлийг тэнхим хянаж байна.</p>}
-        {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
-      </section>
-    </div>
-  )
-}
-
 /* ================= БАГШ ================= */
-
-const TEACHER_STATUSES = ['approved', 'in_progress', 'report_submitted', 'completed']
 
 function TeacherView({ kind }) {
   const [rows, setRows] = useState([])
+  const [q, setQ] = useState('')
   const [msg, setMsg] = useState(null)
 
   async function load() {
     const { data, error } = await supabase
       .from('internship_applications')
-      .select('*, internship_orgs(name), student:profiles!student_id(full_name, student_code, email)')
+      .select('*')
       .eq('kind', kind)
-      .order('created_at', { ascending: false })
+      .order('full_name')
     if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
     else setRows(data)
   }
 
   useEffect(() => {
     load()
-  }, [])
+  }, [kind])
 
   async function save(id, patch) {
     const { error } = await supabase.from('internship_applications').update(patch).eq('id', id)
     if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
     else {
-      setMsg({ type: 'ok', text: 'Хадгалагдлаа.' })
+      setMsg({ type: 'ok', text: 'Дүн хадгалагдлаа.' })
       load()
     }
   }
 
-  const waiting = rows.filter((r) => r.status === 'report_submitted').length
+  const term = q.trim().toLowerCase()
+  const shown = rows.filter((r) => !term || [r.full_name, r.student_code].some((v) => v && v.toLowerCase().includes(term)))
+  const graded = rows.filter((r) => r.score != null).length
 
   return (
     <>
-      <p className="lead">Таныг удирдагчаар томилсон оюутнууд. Тайланг нь шалгаад оноо, зөвлөмжөө үлдээнэ үү.</p>
+      <p className="lead">Дадлагад бүртгүүлсэн оюутнуудын дүнг оруулна уу.</p>
       <div className="stats inline">
-        <div className="stat"><span>{rows.length}</span>нийт оюутан</div>
-        <div className="stat"><span>{waiting}</span>тайлан хүлээж буй</div>
-        <div className="stat"><span>{rows.filter((r) => r.status === 'completed').length}</span>дүгнэгдсэн</div>
+        <div className="stat"><span>{rows.length}</span>бүртгүүлсэн оюутан</div>
+        <div className="stat"><span>{graded}</span>дүн орсон</div>
+        <div className="stat"><span>{rows.length - graded}</span>дүн ороогүй</div>
       </div>
+      <input className="search" placeholder="Нэр, оюутны кодоор хайх" value={q} onChange={(e) => setQ(e.target.value)} />
       {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
-
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Оюутан</th><th>Байгууллага</th><th>Төлөв</th><th>Тайлан</th><th>Үнэлгээ</th></tr>
+            <tr><th>Оюутан</th><th>Курс</th><th>Утас</th><th>Дүн</th></tr>
           </thead>
           <tbody>
-            {rows.map((r) => <TeacherRow key={r.id} r={r} onSave={save} />)}
-            {rows.length === 0 && (
-              <tr><td colSpan="5" className="muted">Танд одоогоор оюутан томилогдоогүй байна.</td></tr>
-            )}
+            {shown.map((r) => <GradeRow key={r.id + '-' + r.score} r={r} onSave={save} />)}
+            {shown.length === 0 && <tr><td colSpan="4" className="muted">Бүртгүүлсэн оюутан алга.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -415,33 +365,20 @@ function TeacherView({ kind }) {
   )
 }
 
-function TeacherRow({ r, onSave }) {
+function GradeRow({ r, onSave }) {
   const [score, setScore] = useState(r.score ?? '')
-  const [comment, setComment] = useState(r.teacher_comment || '')
-  const report = safeUrl(r.report_url)
-  const options = TEACHER_STATUSES.includes(r.status) ? TEACHER_STATUSES : [r.status, ...TEACHER_STATUSES]
-
+  const changed = String(score) !== String(r.score ?? '')
   return (
     <tr>
       <td>
-        <strong>{r.full_name || r.student?.full_name || '—'}</strong>
-        <div className="muted small">{r.student_code || r.student?.student_code} · {r.course_year}-р курс{r.phone ? ' · ' + r.phone : ''}</div>
-        <div className="muted small">{r.student?.email}</div>
+        <strong>{r.full_name || '—'}</strong>
+        <div className="muted small">{r.student_code}</div>
       </td>
-      <td>{r.kind === 'intro' ? 'Сургууль дээр' : r.internship_orgs?.name || <span className="muted">—</span>}</td>
-      <td>
-        <select value={r.status} onChange={(e) => onSave(r.id, { status: e.target.value })}>
-          {options.map((k) => <option key={k} value={k}>{STATUS[k].label}</option>)}
-        </select>
-      </td>
-      <td>{report ? <a href={report} target="_blank" rel="noreferrer">Нээх</a> : <span className="muted">—</span>}</td>
-      <td className="eval">
-        <input type="number" min="0" max="100" value={score} onChange={(e) => setScore(e.target.value)} placeholder="Оноо /100" />
-        <textarea rows="2" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Зөвлөмж" />
-        <button
-          className="small"
-          onClick={() => onSave(r.id, { teacher_comment: comment.trim() || null, score: score === '' ? null : Number(score) })}
-        >
+      <td>{r.course_year}-р курс</td>
+      <td>{r.phone || <span className="muted">—</span>}</td>
+      <td className="grade-cell">
+        <input type="number" min="0" max="100" value={score} onChange={(e) => setScore(e.target.value)} placeholder="0–100" />
+        <button className="small" disabled={!changed} onClick={() => onSave(r.id, { score: score === '' ? null : Number(score) })}>
           Хадгалах
         </button>
       </td>
@@ -457,21 +394,20 @@ function AdminSummary({ kind }) {
   useEffect(() => {
     supabase
       .from('internship_applications')
-      .select('status')
+      .select('score')
       .eq('kind', kind)
       .then(({ data }) => setRows(data || []))
   }, [kind])
 
-  const count = (k) => rows.filter((r) => r.status === k).length
+  const graded = rows.filter((r) => r.score != null).length
 
   return (
     <>
-      <p className="lead">Дадлагын нийт явцын тойм. Өргөдөл баталгаажуулах, байгууллага болон удирдагч багш томилох ажлыг Админ самбараас хийнэ.</p>
+      <p className="lead">Бүртгэлийн тойм. Бүртгүүлсэн оюутнуудын жагсаалтыг Админ самбараас харна.</p>
       <div className="stats inline">
-        <div className="stat"><span>{rows.length}</span>нийт өргөдөл</div>
-        <div className="stat"><span>{count('pending')}</span>хүлээгдэж буй</div>
-        <div className="stat"><span>{count('approved') + count('in_progress')}</span>дадлага хийж буй</div>
-        <div className="stat"><span>{count('completed')}</span>дүгнэгдсэн</div>
+        <div className="stat"><span>{rows.length}</span>бүртгүүлсэн оюутан</div>
+        <div className="stat"><span>{graded}</span>дүн орсон</div>
+        <div className="stat"><span>{rows.length - graded}</span>дүн ороогүй</div>
       </div>
       <a href="#/admin" className="btn">Админ самбар руу орох</a>
     </>

@@ -677,3 +677,13 @@ body { overflow-x: clip; }
 
 /* Хамтрагчийн лого (апп icon) */
 .org-logo img { padding: 0; object-fit: cover; }
+
+/* Дадлагын бүртгэл, дүн */
+.registered { max-width: 640px; }
+.registered h2 { margin: 12px 0 14px; }
+.grade-box { display: flex; align-items: baseline; gap: 14px; margin-top: 8px; padding: 16px 18px; border-radius: 16px; background: var(--blue-softer); border: 1px solid var(--line); }
+.grade-box span { color: var(--muted); font-weight: 600; }
+.grade-box b { font-size: 2rem; color: var(--blue); }
+.grade-box em { color: var(--muted); font-style: normal; }
+.grade-cell { display: flex; gap: 8px; align-items: center; min-width: 200px; }
+.grade-cell input { width: 90px; margin: 0; }
