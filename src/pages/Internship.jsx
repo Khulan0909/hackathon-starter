@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient.js'
 import { useAuth } from '../auth.jsx'
-import { STATUS, STEPS, KINDS, stepOf, safeUrl } from '../constants.js'
+import { STATUS, KINDS, stepsFor, stepOf, safeUrl } from '../constants.js'
 import { fmtDate } from '../lib.jsx'
 import { Gate } from './Gate.jsx'
 
-export function Timeline({ current }) {
+export function Timeline({ current, kind }) {
   return (
     <ol className="timeline">
-      {STEPS.map((s, i) => (
+      {stepsFor(kind).map((s, i) => (
         <li key={s.title} className={i < current ? 'done' : i === current ? 'current' : ''}>
           <span className="dot">{i < current ? '✓' : i + 1}</span>
           <div>
@@ -145,9 +145,10 @@ export default function Internship({ kind }) {
 
 /* ================= ОЮУТАН ================= */
 
-const EMPTY = { phone: '', course_year: '2', org_id: '', motivation: '' }
+const EMPTY = { full_name: '', student_code: '', phone: '', course_year: '2', org_id: '', motivation: '' }
 
 function StudentView({ userId, kind }) {
+  const { profile } = useAuth()
   const [app, setApp] = useState(undefined)
   const [orgs, setOrgs] = useState([])
   const [open, setOpen] = useState(null)
@@ -180,7 +181,7 @@ function StudentView({ userId, kind }) {
       <p className="lead">
         {app
           ? 'Таны дадлагын явц. Тэнхим болон удирдагч багш шийдвэр гаргах бүрт төлөв шинэчлэгдэнэ.'
-          : KINDS[kind].desc + ' Бүртгүүлэхдээ байгууллагаа сонгоод өргөдлөө илгээнэ үү.'}
+          : KINDS[kind].desc}
       </p>
 
       {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
@@ -191,13 +192,12 @@ function StudentView({ userId, kind }) {
         <>
           <section className="card">
             <h2 className="mt0">Дадлагын явц</h2>
-            <Timeline current={0} />
+            <Timeline current={0} kind={kind} />
           </section>
-          <OrgList orgs={orgs} />
           {open === false ? (
-            <p className="alert error">Бүртгэл одоогоор хаалттай байна. Тэнхим бүртгэл зарласны дараа өргөдөл илгээх боломжтой.</p>
+            <p className="alert error">Бүртгэл одоогоор хаалттай байна. Тэнхим бүртгэл зарласны дараа бүртгүүлэх боломжтой.</p>
           ) : (
-            <ApplyForm userId={userId} kind={kind} orgs={orgs} onDone={load} />
+            <ApplyForm userId={userId} kind={kind} orgs={orgs} profile={profile} onDone={load} />
           )}
         </>
       )}
@@ -205,30 +205,56 @@ function StudentView({ userId, kind }) {
   )
 }
 
-function OrgList({ orgs, title = 'Дадлагын байгууллагууд' }) {
+export function OrgLogo({ org, big }) {
+  const logo = safeUrl(org.logo_url) || (org.logo_url && org.logo_url.startsWith('/') ? org.logo_url : null)
+  return (
+    <div className={'org-logo' + (big ? ' big' : '')}>
+      {logo ? <img src={logo} alt={org.name} /> : <span>{org.name.replace(/[()]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase()}</span>}
+    </div>
+  )
+}
+
+function OrgList({ orgs, title = 'Хамтрагч байгууллагууд' }) {
+  const [sel, setSel] = useState(null)
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && setSel(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   return (
     <>
       <h2>{title}</h2>
-      <div className="grid">
+      <div className="partners">
         {orgs.map((o) => (
-          <div className="card org" key={o.id}>
-            <div className="org-head">
-              <h3>{o.name}</h3>
-              <span className="badge">{o.slots} орон тоо</span>
-            </div>
-            {o.field && <p className="role">{o.field}</p>}
-            {o.description && <p className="muted small">{o.description}</p>}
-            {o.contact && <p className="small">{o.contact}</p>}
-          </div>
+          <button key={o.id} className="partner" onClick={() => setSel(o)} aria-label={o.name}>
+            <OrgLogo org={o} />
+            <span className="partner-name">{o.name}</span>
+          </button>
         ))}
         {orgs.length === 0 && <p className="muted">Хамтрагч байгууллага хараахан бүртгэгдээгүй байна.</p>}
       </div>
+      {sel && (
+        <div className="modal-backdrop" onClick={() => setSel(null)}>
+          <div className="modal card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setSel(null)} aria-label="Хаах"><span /><span /></button>
+            <OrgLogo org={sel} big />
+            <h2 className="mt0">{sel.name}</h2>
+            {sel.field && <p className="role">{sel.field}</p>}
+            {sel.description && <p className="news-body">{sel.description}</p>}
+            <dl className="teacher-info small">
+              <dt>Орон тоо</dt><dd>{sel.slots}</dd>
+              {sel.contact && (<><dt>Холбоо</dt><dd>{sel.contact}</dd></>)}
+            </dl>
+          </div>
+        </div>
+      )}
     </>
   )
 }
 
-function ApplyForm({ userId, kind, orgs, onDone }) {
-  const [f, setF] = useState(EMPTY)
+function ApplyForm({ userId, kind, orgs, profile, onDone }) {
+  const isPro = kind === 'professional'
+  const [f, setF] = useState({ ...EMPTY, full_name: profile?.full_name || '', student_code: profile?.student_code || '' })
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -240,16 +266,18 @@ function ApplyForm({ userId, kind, orgs, onDone }) {
     const { error } = await supabase.from('internship_applications').insert({
       student_id: userId,
       kind,
-      phone: f.phone.trim() || null,
+      full_name: f.full_name.trim(),
+      student_code: f.student_code.trim().toUpperCase(),
+      phone: f.phone.trim(),
       course_year: Number(f.course_year),
-      org_id: f.org_id ? Number(f.org_id) : null,
-      motivation: f.motivation.trim() || null,
+      org_id: isPro && f.org_id ? Number(f.org_id) : null,
+      motivation: isPro ? f.motivation.trim() || null : null,
     })
     setBusy(false)
     if (error) {
       return setMsg({
         type: 'error',
-        text: error.code === '23505' ? 'Та энэ дадлагад аль хэдийн өргөдөл илгээсэн байна.' : 'Алдаа: ' + error.message,
+        text: error.code === '23505' ? 'Та энэ дадлагад аль хэдийн бүртгүүлсэн байна.' : 'Алдаа: ' + error.message,
       })
     }
     onDone()
@@ -257,25 +285,33 @@ function ApplyForm({ userId, kind, orgs, onDone }) {
 
   return (
     <form className="card form apply" onSubmit={submit}>
-      <h2 className="mt0">Өргөдөл илгээх</h2>
+      <h2 className="mt0">Дадлагад бүртгүүлэх</h2>
       <div className="row">
+        <label>Овог нэр<input required value={f.full_name} onChange={set('full_name')} placeholder="Б.Болд" /></label>
+        <label>Оюутны код<input required value={f.student_code} onChange={set('student_code')} placeholder="B23FA0000" /></label>
+      </div>
+      <div className="row">
+        <label>Утас<input required value={f.phone} onChange={set('phone')} placeholder="99xxxxxx" inputMode="tel" /></label>
         <label>Курс
           <select value={f.course_year} onChange={set('course_year')}>
             {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{y}-р курс</option>)}
           </select>
         </label>
-        <label>Утас<input value={f.phone} onChange={set('phone')} placeholder="99xxxxxx" /></label>
       </div>
-      <label>Дадлага хийх байгууллага
-        <select value={f.org_id} onChange={set('org_id')}>
-          <option value="">Тэнхимээс томилуулах</option>
-          {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-        </select>
-      </label>
-      <label>Энэ байгууллагыг сонгосон шалтгаан (заавал биш)
-        <textarea rows="3" value={f.motivation} onChange={set('motivation')} />
-      </label>
-      <button disabled={busy}>{busy ? 'Илгээж байна...' : 'Өргөдөл илгээх'}</button>
+      {isPro && (
+        <>
+          <label>Дадлага хийх байгууллага
+            <select value={f.org_id} onChange={set('org_id')}>
+              <option value="">Тэнхимээс томилуулах</option>
+              {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </select>
+          </label>
+          <label>Энэ байгууллагыг сонгосон шалтгаан (заавал биш)
+            <textarea rows="3" value={f.motivation} onChange={set('motivation')} />
+          </label>
+        </>
+      )}
+      <button disabled={busy}>{busy ? 'Бүртгэж байна...' : 'Дадлагад бүртгүүлэх'}</button>
       {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
     </form>
   )
@@ -301,16 +337,16 @@ function MyProgress({ app, kind, onChange }) {
       <section className="card">
         <h2 className="mt0">Явц <StatusTag status={app.status} /></h2>
         {app.status === 'rejected' ? (
-          <p className="alert error">Таны өргөдлийг хүлээн аваагүй байна. Дэлгэрэнгүйг тэнхимээс лавлана уу.</p>
+          <p className="alert error">Таны бүртгэлийг баталгаажуулаагүй байна. Дэлгэрэнгүйг тэнхимээс лавлана уу.</p>
         ) : (
-          <Timeline current={stepOf(app.status)} />
+          <Timeline current={stepOf(app.status)} kind={kind} />
         )}
       </section>
 
       <section className="card form">
         <h2 className="mt0">Дэлгэрэнгүй</h2>
         <dl className="info">
-          <dt>Байгууллага</dt><dd>{app.internship_orgs?.name || 'Томилогдоогүй'}</dd>
+          <dt>Байгууллага</dt><dd>{kind === 'intro' ? 'Сургууль дээр' : app.internship_orgs?.name || 'Томилогдоогүй'}</dd>
           <dt>Удирдагч багш</dt><dd>{app.teacher?.full_name || app.teacher?.email || 'Томилогдоогүй'}</dd>
           <dt>Илгээсэн огноо</dt><dd>{fmtDate(app.created_at)}</dd>
           {app.score != null && (<><dt>Үнэлгээ</dt><dd><b>{app.score}/100</b></dd></>)}
@@ -326,7 +362,7 @@ function MyProgress({ app, kind, onChange }) {
             <button>{app.report_url ? 'Тайлан шинэчлэх' : 'Тайлан илгээх'}</button>
           </form>
         )}
-        {app.status === 'pending' && <p className="muted small">Таны өргөдлийг тэнхим хянаж байна.</p>}
+        {app.status === 'pending' && <p className="muted small">Таны бүртгэлийг тэнхим хянаж байна.</p>}
         {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
       </section>
     </div>
@@ -402,11 +438,11 @@ function TeacherRow({ r, onSave }) {
   return (
     <tr>
       <td>
-        <strong>{r.student?.full_name || '—'}</strong>
-        <div className="muted small">{r.student?.student_code} · {r.course_year}-р курс</div>
+        <strong>{r.full_name || r.student?.full_name || '—'}</strong>
+        <div className="muted small">{r.student_code || r.student?.student_code} · {r.course_year}-р курс{r.phone ? ' · ' + r.phone : ''}</div>
         <div className="muted small">{r.student?.email}</div>
       </td>
-      <td>{r.internship_orgs?.name || <span className="muted">—</span>}</td>
+      <td>{r.kind === 'intro' ? 'Сургууль дээр' : r.internship_orgs?.name || <span className="muted">—</span>}</td>
       <td>
         <select value={r.status} onChange={(e) => onSave(r.id, { status: e.target.value })}>
           {options.map((k) => <option key={k} value={k}>{STATUS[k].label}</option>)}

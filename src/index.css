@@ -635,3 +635,36 @@ body { overflow-x: clip; }
 #root { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
 #root > main { flex: 1 0 auto; }
 .footer { margin-top: 96px; }
+
+/* ===== Хамтрагч байгууллагууд ===== */
+.partners { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+.partner {
+  flex-direction: column; gap: 12px; padding: 24px 16px; background: #fff; color: var(--navy);
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); font-weight: 600;
+}
+.partner:hover { color: var(--blue); transform: translateY(-4px); box-shadow: var(--shadow); border-color: rgba(30,63,154,.25); }
+.partner-name { font-size: .92rem; text-align: center; }
+.org-logo {
+  width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; overflow: hidden;
+  background: var(--blue-soft); color: var(--blue); font-weight: 800; font-size: 1.15rem; letter-spacing: .04em;
+}
+.org-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 8px; }
+.org-logo.big { width: 110px; height: 110px; margin-bottom: 16px; font-size: 1.5rem; }
+
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px;
+  background: rgba(15, 23, 42, .35); backdrop-filter: blur(4px); animation: fadeIn .2s ease both;
+}
+.modal { position: relative; width: min(520px, 100%); padding: 32px; animation: fadeUp .3s var(--ease) both; }
+.modal-close {
+  position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; padding: 0;
+  background: var(--blue-softer); box-shadow: none;
+}
+.modal-close span { position: absolute; width: 16px; height: 2px; background: var(--navy); border-radius: 2px; }
+.modal-close span:first-child { transform: rotate(45deg); }
+.modal-close span:last-child { transform: rotate(-45deg); }
+.modal-close:hover { transform: none; box-shadow: none; background: var(--blue-soft); }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.list-person .org-logo { width: 44px; height: 44px; border-radius: 12px; font-size: .75rem; flex: none; }
+.photo-row .org-logo { flex: none; }
+.modal .teacher-info { grid-template-columns: 90px 1fr; }

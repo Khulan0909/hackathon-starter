@@ -3,6 +3,8 @@ import { supabase } from '../supabaseClient.js'
 import { useAuth, ROLES } from '../auth.jsx'
 import { STATUS, KINDS, safeUrl } from '../constants.js'
 import StaffForm, { Avatar } from '../components/StaffForm.jsx'
+import { OrgLogo } from './Internship.jsx'
+import { uploadFile } from '../lib.jsx'
 
 export default function Admin() {
   const { session, role, loading } = useAuth()
@@ -146,19 +148,23 @@ function Applications() {
               return (
                 <tr key={r.id}>
                   <td>
-                    <strong>{r.student?.full_name || '—'}</strong>{' '}
+                    <strong>{r.full_name || r.student?.full_name || '—'}</strong>{' '}
                     <span className={'kind-tag ' + r.kind}>{KINDS[r.kind]?.short}</span>
-                    <div className="muted small">{r.student?.student_code} · {r.course_year}-р курс</div>
+                    <div className="muted small">{r.student_code || r.student?.student_code} · {r.course_year}-р курс</div>
                     <div className="muted small">{r.student?.email}{r.phone ? ' · ' + r.phone : ''}</div>
                     {r.motivation && (
                       <details className="small"><summary>Сэдэл</summary>{r.motivation}</details>
                     )}
                   </td>
                   <td>
-                    <select value={r.org_id ?? ''} onChange={(e) => save(r.id, { org_id: e.target.value ? Number(e.target.value) : null })}>
-                      <option value="">Сонгоогүй</option>
-                      {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                    </select>
+                    {r.kind === 'intro' ? (
+                      <span className="muted">Сургууль дээр</span>
+                    ) : (
+                      <select value={r.org_id ?? ''} onChange={(e) => save(r.id, { org_id: e.target.value ? Number(e.target.value) : null })}>
+                        <option value="">Сонгоогүй</option>
+                        {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                      </select>
+                    )}
                   </td>
                   <td>
                     <select value={r.teacher_id ?? ''} onChange={(e) => save(r.id, { teacher_id: e.target.value || null })}>
@@ -249,7 +255,7 @@ function Users() {
 
 /* ---------- Байгууллагууд ---------- */
 
-const ORG_EMPTY = { name: '', field: '', description: '', slots: '1', contact: '' }
+const ORG_EMPTY = { name: '', field: '', description: '', slots: '1', contact: '', logo_url: '' }
 
 function Orgs() {
   const [rows, setRows] = useState([])
@@ -275,6 +281,7 @@ function Orgs() {
       description: f.description.trim() || null,
       slots: Number(f.slots) || 1,
       contact: f.contact.trim() || null,
+      logo_url: f.logo_url || null,
     }
     const q = editId ? supabase.from('internship_orgs').update(row).eq('id', editId) : supabase.from('internship_orgs').insert(row)
     const { error } = await q
@@ -283,6 +290,18 @@ function Orgs() {
     setF(ORG_EMPTY)
     setEditId(null)
     load()
+  }
+  async function onLogo(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    try {
+      const url = await uploadFile('staff-photos', 'org', file, 2)
+      setF((p) => ({ ...p, logo_url: url }))
+      setMsg({ type: 'ok', text: 'Лого орлоо. Өөрчлөлтөө хадгална уу.' })
+    } catch (err) {
+      setMsg({ type: 'error', text: 'Лого оруулж чадсангүй: ' + err.message })
+    }
+    e.target.value = ''
   }
   function edit(o) {
     setEditId(o.id)
@@ -311,6 +330,17 @@ function Orgs() {
         </div>
         <label>Тайлбар<textarea rows="3" value={f.description} onChange={set('description')} /></label>
         <label>Холбоо барих<input value={f.contact} onChange={set('contact')} /></label>
+        <div className="photo-row">
+          <OrgLogo org={{ name: f.name || '?', logo_url: f.logo_url }} />
+          <div>
+            <label className="file-btn">
+              {f.logo_url ? 'Лого солих' : 'Лого оруулах'}
+              <input type="file" accept="image/png,image/jpeg,image/webp" onChange={onLogo} />
+            </label>
+            {f.logo_url && <button type="button" className="link-danger" onClick={() => setF({ ...f, logo_url: '' })}>Лого хасах</button>}
+            <p className="muted small">PNG, JPG, WEBP, 2MB хүртэл.</p>
+          </div>
+        </div>
         <div className="actions">
           <button>{editId ? 'Хадгалах' : 'Нэмэх'}</button>
           {editId && <button type="button" className="btn-ghost" onClick={() => { setEditId(null); setF(ORG_EMPTY) }}>Болих</button>}
@@ -320,10 +350,13 @@ function Orgs() {
       <div>
         {rows.map((o) => (
           <div className="card list-item" key={o.id}>
-            <div>
+            <div className="list-person">
+              <OrgLogo org={o} />
+              <div>
               <strong>{o.name}</strong> <span className="badge">{o.slots}</span>
               {!o.active && <span className="badge muted-badge">нуусан</span>}
               <div className="muted small">{o.field}</div>
+              </div>
             </div>
             <div className="actions">
               <button className="btn-ghost small" onClick={() => edit(o)}>Засах</button>

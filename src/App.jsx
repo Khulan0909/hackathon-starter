@@ -10,7 +10,6 @@ import Works from './pages/Works.jsx'
 import MyWorks from './pages/MyWorks.jsx'
 import Portfolio from './pages/Portfolio.jsx'
 import Feedback from './pages/Feedback.jsx'
-import { KINDS } from './constants.js'
 import { DEPT, LINKS } from './data.js'
 import { useAuth, ROLES } from './auth.jsx'
 
@@ -28,14 +27,7 @@ function useRoute() {
   return route
 }
 
-const INTERNSHIP_MENU = {
-  label: 'Дадлага',
-  base: '/internship',
-  items: [
-    ['/internship', 'Хамтрагч байгууллагууд'],
-    ...Object.entries(KINDS).map(([k, v]) => ['/internship/' + k, v.title]),
-  ],
-}
+const INTERNSHIP_MENU = ['/internship', 'Дадлага']
 
 /** Эрх бүрийн цэс. [href, label] эсвэл dropdown объект */
 function navFor(role) {
@@ -97,7 +89,7 @@ export default function App() {
           <nav className={open ? 'nav open' : 'nav'}>
             {nav.map((item) =>
               Array.isArray(item) ? (
-                <a key={item[0]} href={'#' + item[0]} className={route === item[0] ? 'active' : ''} onClick={close}>
+                <a key={item[0]} href={'#' + item[0]} className={route === item[0] || (item[0] !== '/' && route.startsWith(item[0] + '/')) ? 'active' : ''} onClick={close}>
                   {item[1]}
                 </a>
               ) : (
