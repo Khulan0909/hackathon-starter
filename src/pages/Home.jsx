@@ -14,7 +14,7 @@ export default function Home() {
           <p className="hero-lead">{DEPT.mission}</p>
           <div className="hero-actions">
             <a href="#/staff" className="btn btn-lg">Багш нартай танилцах</a>
-            <a href="#/internship" className="btn btn-ghost btn-lg">Дадлагын мэдээлэл</a>
+            <a href="#/works" className="btn btn-ghost btn-lg">Оюутны бүтээлүүд</a>
           </div>
         </div>
       </section>

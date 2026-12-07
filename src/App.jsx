@@ -2,10 +2,15 @@ import { useEffect, useState } from 'react'
 import Home from './pages/Home.jsx'
 import Staff from './pages/Staff.jsx'
 import Internship, { InternshipHub } from './pages/Internship.jsx'
-import { KINDS } from './constants.js'
 import Admin from './pages/Admin.jsx'
 import Login from './pages/Login.jsx'
 import MyProfile from './pages/MyProfile.jsx'
+import News from './pages/News.jsx'
+import Works from './pages/Works.jsx'
+import MyWorks from './pages/MyWorks.jsx'
+import Portfolio from './pages/Portfolio.jsx'
+import Feedback from './pages/Feedback.jsx'
+import { KINDS } from './constants.js'
 import { DEPT, LINKS } from './data.js'
 import { useAuth, ROLES } from './auth.jsx'
 
@@ -23,27 +28,62 @@ function useRoute() {
   return route
 }
 
+const INTERNSHIP_MENU = {
+  label: 'Дадлага',
+  base: '/internship',
+  items: [
+    ['/internship', '🤝 Хамтрагч байгууллага'],
+    ...Object.entries(KINDS).map(([k, v]) => ['/internship/' + k, v.icon + ' ' + v.title]),
+  ],
+}
+
+/** Эрх бүрийн цэс. [href, label] эсвэл dropdown объект */
+function navFor(role) {
+  const home = ['/', 'Нүүр']
+  const staff = ['/staff', 'Багш нар']
+  const news = ['/news', 'Зар мэдээ']
+  const works = ['/works', 'Оюутны бүтээл']
+  const feedback = ['/feedback', 'Санал зөвлөмж']
+  switch (role) {
+    case 'student':
+      return [
+        home, staff, news, INTERNSHIP_MENU,
+        { label: 'Бүтээл', base: '/works', items: [['/works', '🎨 Оюутны бүтээлүүд'], ['/works/mine', '📁 Миний бүтээлүүд']] },
+        feedback,
+      ]
+    case 'teacher':
+      return [home, staff, news, INTERNSHIP_MENU, works, ['/me', 'Миний профайл']]
+    case 'admin':
+      return [home, staff, news, INTERNSHIP_MENU, works, feedback, ['/admin', 'Админ']]
+    default:
+      return [home, staff, works]
+  }
+}
+
+function page(route) {
+  if (route.startsWith('/portfolio/')) return <Portfolio key={route} userId={route.split('/')[2]} />
+  switch (route) {
+    case '/staff': return <Staff />
+    case '/news': return <News />
+    case '/works': return <Works />
+    case '/works/mine': return <MyWorks />
+    case '/feedback': return <Feedback />
+    case '/internship': return <InternshipHub />
+    case '/internship/intro': return <Internship key="intro" kind="intro" />
+    case '/internship/professional': return <Internship key="professional" kind="professional" />
+    case '/me': return <MyProfile />
+    case '/admin': return <Admin />
+    case '/login': return <Login />
+    default: return <Home />
+  }
+}
+
 export default function App() {
   const route = useRoute()
   const { session, profile, role, signOut } = useAuth()
   const [open, setOpen] = useState(false)
-
-  const nav = [
-    ['/', 'Нүүр'],
-    ['/staff', 'Удирдлага, багш нар'],
-  ]
-  const after = role === 'admin' ? [['/admin', 'Админ']] : role === 'teacher' ? [['/me', 'Миний профайл']] : []
   const close = () => setOpen(false)
-
-  let page
-  if (route === '/staff') page = <Staff />
-  else if (route === '/internship') page = <InternshipHub />
-  else if (route === '/internship/intro') page = <Internship key="intro" kind="intro" />
-  else if (route === '/internship/professional') page = <Internship key="professional" kind="professional" />
-  else if (route === '/admin') page = <Admin />
-  else if (route === '/login') page = <Login />
-  else if (route === '/me') page = <MyProfile />
-  else page = <Home />
+  const nav = navFor(session ? role : null)
 
   return (
     <>
@@ -58,33 +98,30 @@ export default function App() {
           </a>
           <button className="menu-btn" onClick={() => setOpen(!open)} aria-label="Цэс">{open ? '✕' : '☰'}</button>
           <nav className={open ? 'nav open' : 'nav'}>
-            {nav.map(([href, label]) => (
-              <a key={href} href={'#' + href} className={route === href ? 'active' : ''} onClick={close}>
-                {label}
-              </a>
-            ))}
-            <div className="dropdown">
-              <a href="#/internship" className={'drop-btn' + (route.startsWith('/internship') ? ' active' : '')} onClick={close}>
-                Дадлага{session ? '' : ' 🔒'} <span className="caret">▾</span>
-              </a>
-              <div className="menu">
-                {Object.entries(KINDS).map(([k, v]) => (
+            {nav.map((item) =>
+              Array.isArray(item) ? (
+                <a key={item[0]} href={'#' + item[0]} className={route === item[0] ? 'active' : ''} onClick={close}>
+                  {item[1]}
+                </a>
+              ) : (
+                <div className="dropdown" key={item.label}>
                   <a
-                    key={k}
-                    href={'#/internship/' + k}
-                    className={route === '/internship/' + k ? 'active' : ''}
+                    href={'#' + item.items[0][0]}
+                    className={'drop-btn' + (route.startsWith(item.base) ? ' active' : '')}
                     onClick={close}
                   >
-                    <span>{v.icon}</span> {v.title}
+                    {item.label} <span className="caret">▾</span>
                   </a>
-                ))}
-              </div>
-            </div>
-            {after.map(([href, label]) => (
-              <a key={href} href={'#' + href} className={route === href ? 'active' : ''} onClick={close}>
-                {label}
-              </a>
-            ))}
+                  <div className="menu">
+                    {item.items.map(([href, label]) => (
+                      <a key={href} href={'#' + href} className={route === href ? 'active' : ''} onClick={close}>
+                        {label}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )
+            )}
             {session ? (
               <span className="user-chip">
                 <span>
@@ -102,7 +139,7 @@ export default function App() {
         </div>
       </header>
 
-      <main>{page}</main>
+      <main key={route}>{page(route)}</main>
 
       <footer className="footer">
         <div className="blobs left" aria-hidden="true"><span /><span /><span /></div>
@@ -117,7 +154,7 @@ export default function App() {
             ))}
           </div>
         </div>
-        <p className="wrap source">Мэдээллийн эх сурвалж: ufe.edu.mn, online.ufe.edu.mn</p>
+        <p className="wrap source">Мэдээллийн эх сурвалж: ufe.edu.mn, infosys.ufe.edu.mn, online.ufe.edu.mn</p>
       </footer>
     </>
   )

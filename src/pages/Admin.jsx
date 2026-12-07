@@ -6,7 +6,7 @@ import StaffForm, { Avatar } from '../components/StaffForm.jsx'
 
 export default function Admin() {
   const { session, role, loading } = useAuth()
-  const [tab, setTab] = useState('apps')
+  const [tab, setTab] = useState('stats')
 
   if (loading) return <div className="wrap page"><p className="muted">Ачаалж байна...</p></div>
   if (!session || role !== 'admin') {
@@ -23,8 +23,11 @@ export default function Admin() {
   }
 
   const tabs = [
-    ['apps', 'Дадлагын өргөдөл'],
-    ['orgs', 'Байгууллагууд'],
+    ['stats', '📊 Статистик'],
+    ['apps', 'Дадлагын хүсэлт'],
+    ['periods', 'Бүртгэл зарлах'],
+    ['orgs', 'Хамтрагч байгууллага'],
+    ['cats', 'Ангилал'],
     ['users', 'Хэрэглэгч, эрх'],
     ['staff', 'Багш нарын карт'],
   ]
@@ -37,7 +40,10 @@ export default function Admin() {
           <button key={k} className={tab === k ? 'tab active' : 'tab'} onClick={() => setTab(k)}>{label}</button>
         ))}
       </div>
+      {tab === 'stats' && <Stats />}
       {tab === 'apps' && <Applications />}
+      {tab === 'periods' && <Periods />}
+      {tab === 'cats' && <Categories />}
       {tab === 'orgs' && <Orgs />}
       {tab === 'users' && <Users />}
       {tab === 'staff' && <StaffAdmin />}
@@ -53,9 +59,13 @@ function Applications() {
   const [teachers, setTeachers] = useState([])
   const [filter, setFilter] = useState('all')
   const [kind, setKind] = useState('all')
+  const [orgF, setOrgF] = useState('all')
+  const [periodF, setPeriodF] = useState('all')
+  const [periods, setPeriods] = useState([])
   const [msg, setMsg] = useState(null)
 
   async function load() {
+    supabase.from('internship_periods').select('id, title, kind').order('starts_on', { ascending: false }).then(({ data }) => setPeriods(data || []))
     const [a, o, t] = await Promise.all([
       supabase
         .from('internship_applications')
@@ -83,7 +93,10 @@ function Applications() {
     }
   }
 
-  const byKind = kind === 'all' ? rows : rows.filter((r) => r.kind === kind)
+  const byKind = rows
+    .filter((r) => kind === 'all' || r.kind === kind)
+    .filter((r) => orgF === 'all' || String(r.org_id ?? 'none') === orgF)
+    .filter((r) => periodF === 'all' || String(r.period_id ?? 'none') === periodF)
   const count = (k) => byKind.filter((r) => r.status === k).length
   const shown = filter === 'all' ? byKind : byKind.filter((r) => r.status === filter)
 
@@ -96,6 +109,18 @@ function Applications() {
             {v.icon} {v.title} <b>{rows.filter((r) => r.kind === k).length}</b>
           </button>
         ))}
+      </div>
+      <div className="toolbar">
+        <select className="search" value={periodF} onChange={(e) => setPeriodF(e.target.value)}>
+          <option value="all">Бүх бүртгэл</option>
+          {periods.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+          <option value="none">Бүртгэлгүй</option>
+        </select>
+        <select className="search" value={orgF} onChange={(e) => setOrgF(e.target.value)}>
+          <option value="all">Бүх байгууллага</option>
+          {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+          <option value="none">Хуваарилаагүй</option>
+        </select>
       </div>
       <div className="filters">
         <button className={filter === 'all' ? 'pill active' : 'pill'} onClick={() => setFilter('all')}>
@@ -230,6 +255,7 @@ const ORG_EMPTY = { name: '', field: '', description: '', slots: '1', contact: '
 function Orgs() {
   const [rows, setRows] = useState([])
   const [f, setF] = useState(ORG_EMPTY)
+  const [editId, setEditId] = useState(null)
   const [msg, setMsg] = useState(null)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
@@ -242,13 +268,26 @@ function Orgs() {
     load()
   }, [])
 
-  async function add(e) {
+  async function submit(e) {
     e.preventDefault()
-    const { error } = await supabase.from('internship_orgs').insert({ ...f, slots: Number(f.slots) || 1 })
+    const row = {
+      name: f.name.trim(),
+      field: f.field.trim() || null,
+      description: f.description.trim() || null,
+      slots: Number(f.slots) || 1,
+      contact: f.contact.trim() || null,
+    }
+    const q = editId ? supabase.from('internship_orgs').update(row).eq('id', editId) : supabase.from('internship_orgs').insert(row)
+    const { error } = await q
     if (error) return setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    setMsg({ type: 'ok', text: editId ? 'Шинэчиллээ ✅' : 'Нэмэгдлээ ✅' })
     setF(ORG_EMPTY)
-    setMsg({ type: 'ok', text: 'Нэмэгдлээ ✅' })
+    setEditId(null)
     load()
+  }
+  function edit(o) {
+    setEditId(o.id)
+    setF({ ...ORG_EMPTY, ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v ?? ''])), slots: String(o.slots) })
   }
   async function update(id, patch) {
     const { error } = await supabase.from('internship_orgs').update(patch).eq('id', id)
@@ -264,16 +303,19 @@ function Orgs() {
 
   return (
     <div className="two-col mt0">
-      <form className="card form" onSubmit={add}>
-        <h2 className="mt0">Байгууллага нэмэх</h2>
+      <form className="card form" onSubmit={submit}>
+        <h2 className="mt0">{editId ? 'Байгууллага засах' : 'Хамтрагч байгууллага нэмэх'}</h2>
         <label>Нэр<input required value={f.name} onChange={set('name')} /></label>
         <div className="row">
           <label>Салбар<input value={f.field} onChange={set('field')} placeholder="Банк, санхүү" /></label>
           <label>Орон тоо<input type="number" min="1" value={f.slots} onChange={set('slots')} /></label>
         </div>
-        <label>Тайлбар<textarea rows="2" value={f.description} onChange={set('description')} /></label>
+        <label>Тайлбар<textarea rows="3" value={f.description} onChange={set('description')} /></label>
         <label>Холбоо барих<input value={f.contact} onChange={set('contact')} /></label>
-        <button>Нэмэх</button>
+        <div className="actions">
+          <button>{editId ? 'Хадгалах' : 'Нэмэх'}</button>
+          {editId && <button type="button" className="btn-ghost" onClick={() => { setEditId(null); setF(ORG_EMPTY) }}>Болих</button>}
+        </div>
         {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
       </form>
       <div>
@@ -285,6 +327,7 @@ function Orgs() {
               <div className="muted small">{o.field}</div>
             </div>
             <div className="actions">
+              <button className="btn-ghost small" onClick={() => edit(o)}>Засах</button>
               <button className="btn-ghost small" onClick={() => update(o.id, { active: !o.active })}>
                 {o.active ? 'Нуух' : 'Харуулах'}
               </button>
@@ -371,6 +414,279 @@ function StaffAdmin() {
               <button className="btn-ghost small" onClick={() => setEditing(s)}>Засах</button>
               <button className="danger small" onClick={() => remove(s.id)}>Устгах</button>
             </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Статистик ---------- */
+
+function Bars({ title, data }) {
+  const max = Math.max(1, ...data.map((d) => d.value))
+  return (
+    <div className="card">
+      <h3 className="mt0">{title}</h3>
+      <div className="bars">
+        {data.map((d) => (
+          <div className="bar-row" key={d.label}>
+            <span className="bar-label">{d.label}</span>
+            <span className="bar-track"><span className={'bar-fill ' + (d.tone || '')} style={{ width: (d.value / max) * 100 + '%' }} /></span>
+            <b>{d.value}</b>
+          </div>
+        ))}
+        {data.length === 0 && <p className="muted small">Өгөгдөл алга.</p>}
+      </div>
+    </div>
+  )
+}
+
+function Stats() {
+  const [apps, setApps] = useState([])
+  const [orgs, setOrgs] = useState([])
+  const [counts, setCounts] = useState({})
+
+  useEffect(() => {
+    supabase.from('internship_applications').select('kind, status, org_id, course_year').then(({ data }) => setApps(data || []))
+    supabase.from('internship_orgs').select('id, name').then(({ data }) => setOrgs(data || []))
+    const count = (t) => supabase.from(t).select('*', { count: 'exact', head: true })
+    Promise.all([count('profiles'), count('works'), count('announcements'), count('experiences')]).then(([u, w, n, e]) =>
+      setCounts({ users: u.count ?? 0, works: w.count ?? 0, news: n.count ?? 0, exp: e.count ?? 0 })
+    )
+  }, [])
+
+  const orgName = Object.fromEntries(orgs.map((o) => [o.id, o.name]))
+  const tally = (fn) => {
+    const m = {}
+    apps.forEach((a) => {
+      const k = fn(a)
+      m[k] = (m[k] || 0) + 1
+    })
+    return m
+  }
+  const byStatus = tally((a) => a.status)
+  const byOrg = tally((a) => (a.org_id ? orgName[a.org_id] || '—' : 'Хуваарилаагүй'))
+  const byYear = tally((a) => (a.course_year ? a.course_year + '-р курс' : '—'))
+  const done = byStatus.completed || 0
+
+  return (
+    <>
+      <div className="stats inline">
+        <div className="stat"><span>{apps.length}</span>нийт дадлагын хүсэлт</div>
+        <div className="stat"><span>{byStatus.pending || 0}</span>шийдвэр хүлээж буй</div>
+        <div className="stat"><span>{apps.length ? Math.round((done / apps.length) * 100) : 0}%</span>дүгнэгдсэн</div>
+        <div className="stat"><span>{counts.users ?? '…'}</span>бүртгэлтэй хэрэглэгч</div>
+      </div>
+      <div className="two-col mt0">
+        <Bars
+          title="Дадлагын төрлөөр"
+          data={Object.entries(KINDS).map(([k, v]) => ({ label: v.title, value: apps.filter((a) => a.kind === k).length }))}
+        />
+        <Bars
+          title="Төлөвөөр"
+          data={Object.entries(STATUS).map(([k, v]) => ({ label: v.label, value: byStatus[k] || 0, tone: v.tone }))}
+        />
+        <Bars title="Байгууллагаар" data={Object.entries(byOrg).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value)} />
+        <Bars title="Курсээр" data={Object.entries(byYear).map(([label, value]) => ({ label, value })).sort((a, b) => a.label.localeCompare(b.label))} />
+      </div>
+      <div className="stats inline" style={{ marginTop: 22 }}>
+        <div className="stat"><span>{counts.works ?? '…'}</span>оюутны бүтээл</div>
+        <div className="stat"><span>{counts.news ?? '…'}</span>зар мэдээ</div>
+        <div className="stat"><span>{counts.exp ?? '…'}</span>туршлага хуваалцсан</div>
+        <div className="stat"><span>{orgs.length}</span>хамтрагч байгууллага</div>
+      </div>
+    </>
+  )
+}
+
+/* ---------- Бүртгэл зарлах ---------- */
+
+const PERIOD_EMPTY = { kind: 'intro', title: '', starts_on: '', ends_on: '', guideline: '', is_open: true }
+
+function Periods() {
+  const [rows, setRows] = useState([])
+  const [f, setF] = useState(PERIOD_EMPTY)
+  const [editId, setEditId] = useState(null)
+  const [msg, setMsg] = useState(null)
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+
+  async function load() {
+    const { data, error } = await supabase.from('internship_periods').select('*').order('starts_on', { ascending: false })
+    if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    else setRows(data)
+  }
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function submit(e) {
+    e.preventDefault()
+    if (f.ends_on < f.starts_on) return setMsg({ type: 'error', text: 'Дуусах огноо эхлэхээс өмнө байна.' })
+    const row = { kind: f.kind, title: f.title.trim(), starts_on: f.starts_on, ends_on: f.ends_on, guideline: f.guideline.trim() || null, is_open: !!f.is_open }
+    const q = editId ? supabase.from('internship_periods').update(row).eq('id', editId) : supabase.from('internship_periods').insert(row)
+    const { error } = await q
+    if (error) return setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    setMsg({ type: 'ok', text: editId ? 'Шинэчиллээ ✅' : 'Бүртгэл зарлагдлаа ✅' })
+    setF(PERIOD_EMPTY)
+    setEditId(null)
+    load()
+  }
+  async function toggle(p) {
+    const { error } = await supabase.from('internship_periods').update({ is_open: !p.is_open }).eq('id', p.id)
+    if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    else load()
+  }
+  async function remove(id) {
+    if (!window.confirm('Энэ бүртгэлийн зарыг устгах уу? (Өргөдлүүд устахгүй)')) return
+    const { error } = await supabase.from('internship_periods').delete().eq('id', id)
+    if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    else load()
+  }
+  function edit(p) {
+    setEditId(p.id)
+    setF({ ...p, guideline: p.guideline || '' })
+  }
+
+  const today = new Date().toISOString().slice(0, 10)
+
+  return (
+    <div className="two-col mt0">
+      <form className="card form" onSubmit={submit}>
+        <h2 className="mt0">{editId ? 'Бүртгэл засах' : 'Шинэ бүртгэл зарлах'}</h2>
+        <div className="row">
+          <label>Дадлагын төрөл
+            <select value={f.kind} onChange={set('kind')}>
+              {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v.title}</option>)}
+            </select>
+          </label>
+          <label>Гарчиг<input required value={f.title} onChange={set('title')} placeholder="2026-2027 оны хаврын улирал" /></label>
+        </div>
+        <div className="row">
+          <label>Эхлэх<input required type="date" value={f.starts_on} onChange={set('starts_on')} /></label>
+          <label>Дуусах<input required type="date" value={f.ends_on} onChange={set('ends_on')} /></label>
+        </div>
+        <label>Удирдамж (оюутнуудад харагдана)<textarea rows="6" value={f.guideline} onChange={set('guideline')} /></label>
+        <label className="check"><input type="checkbox" checked={!!f.is_open} onChange={set('is_open')} /> Нээлттэй</label>
+        <div className="actions">
+          <button>{editId ? 'Хадгалах' : 'Зарлах'}</button>
+          {editId && <button type="button" className="btn-ghost" onClick={() => { setEditId(null); setF(PERIOD_EMPTY) }}>Болих</button>}
+        </div>
+        {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
+      </form>
+      <div>
+        {rows.map((p) => {
+          const live = p.is_open && p.starts_on <= today && p.ends_on >= today
+          return (
+            <div className="card list-item" key={p.id}>
+              <div>
+                <span className={'kind-tag ' + p.kind}>{KINDS[p.kind]?.short}</span>{' '}
+                <strong>{p.title}</strong>
+                <div className="muted small">
+                  {p.starts_on} — {p.ends_on} · {live ? <span className="tag green">Нээлттэй</span> : <span className="tag red">Хаалттай</span>}
+                </div>
+              </div>
+              <div className="actions">
+                <button className="btn-ghost small" onClick={() => edit(p)}>Засах</button>
+                <button className="btn-ghost small" onClick={() => toggle(p)}>{p.is_open ? 'Хаах' : 'Нээх'}</button>
+                <button className="danger small" onClick={() => remove(p.id)}>Устгах</button>
+              </div>
+            </div>
+          )
+        })}
+        {rows.length === 0 && <p className="muted">Бүртгэл зарлагдаагүй байна.</p>}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Ангилал ---------- */
+
+const TONES = ['blue', 'green', 'amber', 'violet', 'red']
+
+function Categories() {
+  const [rows, setRows] = useState([])
+  const [f, setF] = useState({ name: '', scope: 'news', color: 'blue' })
+  const [msg, setMsg] = useState(null)
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+
+  async function load() {
+    const { data, error } = await supabase.from('categories').select('*').order('scope').order('sort').order('name')
+    if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    else setRows(data)
+  }
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function add(e) {
+    e.preventDefault()
+    const { error } = await supabase.from('categories').insert({ ...f, name: f.name.trim() })
+    if (error) return setMsg({ type: 'error', text: error.code === '23505' ? 'Ийм ангилал аль хэдийн байна.' : 'Алдаа: ' + error.message })
+    setF({ ...f, name: '' })
+    setMsg({ type: 'ok', text: 'Нэмэгдлээ ✅' })
+    load()
+  }
+  async function rename(c) {
+    const name = window.prompt('Шинэ нэр', c.name)
+    if (!name || name.trim() === c.name) return
+    const { error } = await supabase.from('categories').update({ name: name.trim() }).eq('id', c.id)
+    if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    else load()
+  }
+  async function recolor(c, color) {
+    const { error } = await supabase.from('categories').update({ color }).eq('id', c.id)
+    if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    else load()
+  }
+  async function remove(c) {
+    if (!window.confirm(`"${c.name}" ангиллыг устгах уу? Холбоотой зар, бүтээл ангилалгүй болно.`)) return
+    const { error } = await supabase.from('categories').delete().eq('id', c.id)
+    if (error) setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
+    else load()
+  }
+
+  const groups = [['news', 'Зар мэдээний ангилал'], ['work', 'Бүтээлийн ангилал']]
+
+  return (
+    <div className="two-col mt0">
+      <form className="card form" onSubmit={add}>
+        <h2 className="mt0">Ангилал нэмэх</h2>
+        <label>Нэр<input required value={f.name} onChange={set('name')} /></label>
+        <div className="row">
+          <label>Хамаарах хэсэг
+            <select value={f.scope} onChange={set('scope')}>
+              <option value="news">Зар мэдээ</option>
+              <option value="work">Оюутны бүтээл</option>
+            </select>
+          </label>
+          <label>Өнгө
+            <select value={f.color} onChange={set('color')}>
+              {TONES.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+        </div>
+        <button>Нэмэх</button>
+        {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
+      </form>
+      <div>
+        {groups.map(([scope, label]) => (
+          <div key={scope} className="card cat-group">
+            <h3 className="mt0">{label}</h3>
+            {rows.filter((c) => c.scope === scope).map((c) => (
+              <div className="cat-row" key={c.id}>
+                <span className={'tag ' + c.color}>{c.name}</span>
+                <span className="swatches">
+                  {TONES.map((t) => (
+                    <button key={t} title={t} className={'swatch ' + t + (c.color === t ? ' on' : '')} onClick={() => recolor(c, t)} />
+                  ))}
+                </span>
+                <span className="actions">
+                  <button className="btn-ghost small" onClick={() => rename(c)}>Нэр солих</button>
+                  <button className="danger small" onClick={() => remove(c)}>Устгах</button>
+                </span>
+              </div>
+            ))}
           </div>
         ))}
       </div>

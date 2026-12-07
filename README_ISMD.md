@@ -6,6 +6,7 @@ Supabase → SQL Editor дээр дарааллаар нь (өмнө ажилл�
 3. supabase/ismd_kinds.sql   ← Танилцах / Мэргэжлийн дадлага
 4. supabase/ismd_staff_photos.sql ← багшийн зураг, дэлгэрэнгүй
 5. supabase/ismd_staff_sync.sql   ← infosys-ийн албан ёсны багш нарын жагсаалт
+6. supabase/ismd_v2.sql          ← ангилал, зар мэдээ, бүтээл, санал зөвлөмж, бүртгэл зарлах
 
 Supabase → Authentication:
 - "Allow new users to sign up" — АСААЛТТАЙ

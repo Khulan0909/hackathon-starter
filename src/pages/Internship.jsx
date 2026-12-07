@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient.js'
 import { useAuth } from '../auth.jsx'
 import { STATUS, STEPS, KINDS, stepOf, safeUrl } from '../constants.js'
+import { fmtDate } from '../lib.jsx'
+import { Gate } from './Gate.jsx'
 
 export function Timeline({ current }) {
   return (
@@ -25,7 +27,19 @@ export function StatusTag({ status }) {
 }
 
 export function InternshipHub() {
-  const { session } = useAuth()
+  const { session, loading } = useAuth()
+  const [orgs, setOrgs] = useState([])
+  const [periods, setPeriods] = useState([])
+
+  useEffect(() => {
+    if (!session) return
+    supabase.from('internship_orgs').select('*').eq('active', true).order('name').then(({ data }) => setOrgs(data || []))
+    supabase.from('internship_periods').select('*').order('starts_on', { ascending: false }).then(({ data }) => setPeriods(data || []))
+  }, [session])
+
+  if (loading) return <div className="wrap page"><p className="muted">Ачаалж байна...</p></div>
+  if (!session) return <Gate title="Дадлага" text="Дадлагын мэдээлэл зөвхөн нэвтэрсэн оюутан, багш нарт харагдана." />
+
   return (
     <div className="wrap page">
       <h1>Дадлага</h1>
@@ -34,16 +48,59 @@ export function InternshipHub() {
         хуваарилалт, явцын хяналт, тайлан, дүгнэлт.
       </p>
       <div className="kind-grid">
-        {Object.entries(KINDS).map(([k, v]) => (
-          <a key={k} href={'#/internship/' + k} className="card kind-card">
-            <span className="kind-icon">{v.icon}</span>
-            <h2 className="mt0">{v.title}</h2>
-            <p className="muted">{v.desc}</p>
-            <span className="kind-go">{session ? 'Нээх →' : '🔒 Нэвтэрч орно →'}</span>
-          </a>
-        ))}
+        {Object.entries(KINDS).map(([k, v]) => {
+          const p = activePeriod(periods, k)
+          return (
+            <a key={k} href={'#/internship/' + k} className="card kind-card">
+              <span className="kind-icon">{v.icon}</span>
+              <h2 className="mt0">{v.title}</h2>
+              <p className="muted">{v.desc}</p>
+              <p>{p ? <span className="tag green">● Бүртгэл нээлттэй · {fmtDate(p.ends_on)} хүртэл</span> : <span className="tag red">Бүртгэл хаалттай</span>}</p>
+              <span className="kind-go">Удирдамж, бүртгэл →</span>
+            </a>
+          )
+        })}
       </div>
+      <OrgList orgs={orgs} title="Хамтрагч байгууллагууд" />
     </div>
+  )
+}
+
+export function activePeriod(periods, kind) {
+  const today = new Date().toISOString().slice(0, 10)
+  return periods.find((p) => p.kind === kind && p.is_open && p.starts_on <= today && p.ends_on >= today) || null
+}
+
+function PeriodBanner({ kind }) {
+  const [periods, setPeriods] = useState(null)
+  useEffect(() => {
+    supabase
+      .from('internship_periods')
+      .select('*')
+      .eq('kind', kind)
+      .order('starts_on', { ascending: false })
+      .then(({ data }) => setPeriods(data || []))
+  }, [kind])
+  if (!periods) return null
+  const p = activePeriod(periods, kind) || periods[0]
+  if (!p) return <p className="alert error">Энэ дадлагын бүртгэл одоогоор зарлагдаагүй байна.</p>
+  const open = activePeriod(periods, kind)?.id === p.id
+  return (
+    <section className={'card period' + (open ? ' open' : '')}>
+      <div className="period-head">
+        <div>
+          <p className="eyebrow">{open ? '● Бүртгэл нээлттэй' : 'Бүртгэл хаагдсан'}</p>
+          <h2 className="mt0">{p.title}</h2>
+          <p className="muted small">{fmtDate(p.starts_on)} — {fmtDate(p.ends_on)}</p>
+        </div>
+      </div>
+      {p.guideline && (
+        <details open className="guideline">
+          <summary>📋 Дадлагын удирдамж</summary>
+          <p className="news-body">{p.guideline}</p>
+        </details>
+      )}
+    </section>
   )
 }
 
@@ -65,18 +122,7 @@ export default function Internship({ kind }) {
 
   if (loading) return <div className="wrap page"><p className="muted">Ачаалж байна...</p></div>
 
-  if (!session) {
-    return (
-      <div className="wrap page narrow">
-        <div className="card gate">
-          <div className="gate-icon">🔒</div>
-          <h1 className="mt0">{meta.title}</h1>
-          <p className="muted">Энэ хэсэг зөвхөн нэвтэрсэн оюутан, багш, тэнхимийн ажилтанд харагдана.</p>
-          <a href="#/login" className="btn">Нэвтрэх / Бүртгүүлэх</a>
-        </div>
-      </div>
-    )
-  }
+  if (!session) return <Gate title={meta.title} text="Энэ хэсэг зөвхөн нэвтэрсэн оюутан, багш, тэнхимийн ажилтанд харагдана." />
 
   if (!profile) {
     return (
@@ -90,6 +136,7 @@ export default function Internship({ kind }) {
     <div className="wrap page">
       <KindTabs kind={kind} />
       <h1>{meta.title}</h1>
+      <PeriodBanner kind={kind} />
       {role === 'student' && <StudentView userId={session.user.id} kind={kind} />}
       {role === 'teacher' && <TeacherView kind={kind} />}
       {role === 'admin' && <AdminSummary kind={kind} />}
@@ -104,9 +151,11 @@ const EMPTY = { phone: '', course_year: '2', org_id: '', motivation: '' }
 function StudentView({ userId, kind }) {
   const [app, setApp] = useState(undefined)
   const [orgs, setOrgs] = useState([])
+  const [open, setOpen] = useState(null)
   const [msg, setMsg] = useState(null)
 
   async function load() {
+    supabase.rpc('current_period', { p_kind: kind }).then(({ data }) => setOpen(!!data))
     const [a, o] = await Promise.all([
       supabase
         .from('internship_applications')
@@ -146,17 +195,21 @@ function StudentView({ userId, kind }) {
             <Timeline current={0} />
           </section>
           <OrgList orgs={orgs} />
-          <ApplyForm userId={userId} kind={kind} orgs={orgs} onDone={load} />
+          {open === false ? (
+            <p className="alert error">Бүртгэл хаалттай байна. Тэнхим бүртгэл зарлахад өргөдөл илгээх боломжтой болно.</p>
+          ) : (
+            <ApplyForm userId={userId} kind={kind} orgs={orgs} onDone={load} />
+          )}
         </>
       )}
     </>
   )
 }
 
-function OrgList({ orgs }) {
+function OrgList({ orgs, title = 'Дадлагын байгууллагууд' }) {
   return (
     <>
-      <h2>Дадлагын байгууллагууд</h2>
+      <h2>{title}</h2>
       <div className="grid">
         {orgs.map((o) => (
           <div className="card org" key={o.id}>
