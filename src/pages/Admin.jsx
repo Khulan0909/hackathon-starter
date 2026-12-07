@@ -3,7 +3,7 @@ import { supabase } from '../supabaseClient.js'
 import { useAuth, ROLES } from '../auth.jsx'
 import { STATUS, KINDS, safeUrl } from '../constants.js'
 import StaffForm, { Avatar } from '../components/StaffForm.jsx'
-import { OrgLogo } from './Internship.jsx'
+import { OrgLogo, ReportInfo } from './Internship.jsx'
 import { uploadFile, fmtDate } from '../lib.jsx'
 
 export default function Admin() {
@@ -132,9 +132,7 @@ function Applications() {
                   )}
                 </td>
                 <td>
-                  {r.kind === 'intro' ? <span className="muted">—</span> : safeUrl(r.report_url) ? (
-                    <a href={safeUrl(r.report_url)} target="_blank" rel="noreferrer">Нээх</a>
-                  ) : <span className="muted">Ирээгүй</span>}
+                  {r.kind === 'intro' ? <span className="muted">—</span> : <ReportInfo r={r} />}
                 </td>
                 <td>{r.score != null ? <b>{r.score}</b> : <span className="muted">—</span>}</td>
                 <td className="small muted">{fmtDate(r.created_at)}</td>

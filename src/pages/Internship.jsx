@@ -209,16 +209,41 @@ function Registered({ app, kind, open, onChange }) {
   )
 }
 
+const LINKEDIN_RE = /^https?:\/\/([a-z]+\.)?linkedin\.com\//i
+
 function ReportBox({ app, open, onChange }) {
-  const [url, setUrl] = useState(app.report_url || '')
+  const [f, setF] = useState({
+    url: app.report_url || '',
+    cv: app.cv_url || '',
+    linkedin: app.linkedin_url || '',
+    supName: app.supervisor_name || '',
+    supPosition: app.supervisor_position || '',
+    supEmail: app.supervisor_email || '',
+  })
   const [msg, setMsg] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const sent = safeUrl(app.report_url)
 
   async function send(e) {
     e.preventDefault()
-    const { data, error } = await supabase.rpc('submit_report', { p_kind: 'professional', p_url: url.trim() })
+    if (!LINKEDIN_RE.test(f.linkedin.trim())) {
+      return setMsg({ type: 'error', text: 'LinkedIn линк https://www.linkedin.com/in/... хэлбэртэй байх ёстой.' })
+    }
+    setBusy(true)
+    setMsg(null)
+    const { data, error } = await supabase.rpc('submit_report', {
+      p_kind: 'professional',
+      p_url: f.url.trim(),
+      p_cv: f.cv.trim(),
+      p_linkedin: f.linkedin.trim(),
+      p_sup_name: f.supName.trim(),
+      p_sup_position: f.supPosition.trim(),
+      p_sup_email: f.supEmail.trim(),
+    })
+    setBusy(false)
     if (error) return setMsg({ type: 'error', text: 'Алдаа: ' + error.message })
-    if (!data) return setMsg({ type: 'error', text: 'Тайлан илгээгдсэнгүй. Линк https:// гэж эхэлж байгаа эсэхийг шалгана уу.' })
+    if (!data) return setMsg({ type: 'error', text: 'Тайлан илгээгдсэнгүй. Бүх талбарыг бөглөж, линкүүд https:// гэж эхэлж байгаа эсэхийг шалгана уу.' })
     setMsg({ type: 'ok', text: 'Тайлан амжилттай илгээгдлээ.' })
     onChange()
   }
@@ -230,14 +255,60 @@ function ReportBox({ app, open, onChange }) {
         <p className="muted small">Бүртгэл хаагдсаны дараа тайлан илгээх хэсэг нээгдэнэ.</p>
       ) : (
         <form className="form" onSubmit={send}>
-          {sent && <p className="small">Илгээсэн тайлан: <a href={sent} target="_blank" rel="noreferrer">нээх</a></p>}
+          {sent && <ReportInfo r={app} />}
+
           <label>Тайлангийн линк (Google Drive, OneDrive)
-            <input required type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
+            <input required type="url" value={f.url} onChange={set('url')} placeholder="https://..." />
           </label>
-          <button>{sent ? 'Тайлан шинэчлэх' : 'Тайлан илгээх'}</button>
+          <div className="row">
+            <label>CV-ийн линк
+              <input required type="url" value={f.cv} onChange={set('cv')} placeholder="https://drive.google.com/..." />
+            </label>
+            <label>LinkedIn профайл
+              <input required type="url" value={f.linkedin} onChange={set('linkedin')} placeholder="https://www.linkedin.com/in/..." />
+            </label>
+          </div>
+
+          <p className="form-sub">Байгууллагын удирдагч</p>
+          <div className="row">
+            <label>Овог нэр
+              <input required value={f.supName} onChange={set('supName')} placeholder="Б.Болд" />
+            </label>
+            <label>Албан тушаал
+              <input required value={f.supPosition} onChange={set('supPosition')} placeholder="Ахлах хөгжүүлэгч" />
+            </label>
+          </div>
+          <label>И-мэйл
+            <input required type="email" value={f.supEmail} onChange={set('supEmail')} placeholder="name@company.mn" />
+          </label>
+
+          <button disabled={busy}>{busy ? 'Илгээж байна...' : sent ? 'Тайлан шинэчлэх' : 'Тайлан илгээх'}</button>
         </form>
       )}
       {msg && <p className={'alert ' + msg.type}>{msg.text}</p>}
+    </div>
+  )
+}
+
+/** Илгээсэн тайлан, CV, LinkedIn, удирдагчийн мэдээлэл (оюутан, багш, админ бүгд ашиглана) */
+export function ReportInfo({ r }) {
+  const report = safeUrl(r.report_url)
+  const cv = safeUrl(r.cv_url)
+  const li = safeUrl(r.linkedin_url)
+  if (!report) return <span className="muted">Ирээгүй</span>
+  return (
+    <div className="report-info small">
+      <div className="report-links">
+        <a href={report} target="_blank" rel="noreferrer">Тайлан</a>
+        {cv && <a href={cv} target="_blank" rel="noreferrer">CV</a>}
+        {li && <a href={li} target="_blank" rel="noreferrer">LinkedIn</a>}
+      </div>
+      {r.supervisor_name && (
+        <div className="muted">
+          Удирдагч: <b>{r.supervisor_name}</b>{r.supervisor_position && ', ' + r.supervisor_position}
+          {r.supervisor_email && <> · <a href={'mailto:' + r.supervisor_email}>{r.supervisor_email}</a></>}
+        </div>
+      )}
     </div>
   )
 }
@@ -401,7 +472,6 @@ function TeacherView({ kind }) {
 }
 
 function GradeRow({ r, kind, onSave }) {
-  const report = safeUrl(r.report_url)
   const [score, setScore] = useState(r.score ?? '')
   const changed = String(score) !== String(r.score ?? '')
   return (
@@ -413,7 +483,7 @@ function GradeRow({ r, kind, onSave }) {
       <td>{r.course_year}-р курс</td>
       <td>{r.phone || <span className="muted">—</span>}</td>
       {kind === 'professional' && (
-        <td>{report ? <a href={report} target="_blank" rel="noreferrer">Нээх</a> : <span className="muted">Ирээгүй</span>}</td>
+        <td><ReportInfo r={r} /></td>
       )}
       <td className="grade-cell">
         <input type="number" min="0" max="100" value={score} onChange={(e) => setScore(e.target.value)} placeholder="0–100" />
