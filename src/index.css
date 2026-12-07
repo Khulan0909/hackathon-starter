@@ -189,6 +189,13 @@ input, select, textarea {
   border: 1px solid var(--line); border-radius: 14px; font: inherit; color: var(--ink);
   background: var(--blue-softer); transition: border-color .2s, box-shadow .2s, background .2s;
 }
+select {
+  -webkit-appearance: none; appearance: none; padding-right: 44px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231E3F9A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 16px center; background-size: 12px 8px;
+}
+select:invalid { color: var(--muted, #8a94a6); }
+select option { color: var(--ink); }
 input:focus, select:focus, textarea:focus { outline: none; background: #fff; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(30, 63, 154, .12); }
 .check input { width: auto; margin: 0; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

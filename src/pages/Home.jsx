@@ -78,7 +78,6 @@ export default function Home() {
         <div className="blobs" aria-hidden="true"><span /><span /><span /></div>
         <div className="dots" aria-hidden="true" />
         <div className="wrap hero-inner">
-          <a href="#/staff" className="hero-badge reveal pop">СЭЗИС · {DEPT.short} тэнхим →</a>
           <h1 className="hero-title reveal">
             {DEPT.name.split(' ').map((w, i) => (
               <span key={i} className="word" style={{ transitionDelay: 0.12 + i * 0.12 + 's' }}>{w}</span>

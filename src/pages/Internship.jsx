@@ -145,7 +145,7 @@ export default function Internship({ kind }) {
 
 /* ================= ОЮУТАН ================= */
 
-const EMPTY = { full_name: '', student_code: '', phone: '', course_year: '2', org_id: '', motivation: '' }
+const EMPTY = { full_name: '', student_code: '', phone: '', course_year: '', org_id: '', motivation: '' }
 
 function StudentView({ userId, kind }) {
   const { profile } = useAuth()
@@ -329,7 +329,8 @@ function ApplyForm({ userId, kind, profile, onDone }) {
       <div className="row">
         <label>Утас<input required value={f.phone} onChange={set('phone')} placeholder="99xxxxxx" inputMode="tel" /></label>
         <label>Курс
-          <select value={f.course_year} onChange={set('course_year')}>
+          <select required value={f.course_year} onChange={set('course_year')}>
+            <option value="" disabled>Курс сонгох</option>
             {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{y}-р курс</option>)}
           </select>
         </label>
